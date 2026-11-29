@@ -130,7 +130,51 @@ const getOrderByTrackingNumber = async (integration, trackingNumber) => {
   };
 };
 
-const resolveDemoMerchant = async () => {
+const resolveDemoMerchant = async (storeCode) => {
+  const cleanStore = storeCode ? String(storeCode).trim() : '';
+
+  // 1. Explicit ?store=ORG_CODE or MERCHANT_ID (for multi-business / multi-shop routing)
+  if (cleanStore) {
+    // Check if storeCode matches a Merchant ID directly
+    const { data: byMerchant } = await supabase
+      .from('merchants')
+      .select('*')
+      .eq('id', cleanStore)
+      .eq('status', 'Active')
+      .maybeSingle();
+
+    if (byMerchant) {
+      return { organizationId: byMerchant.organization_id, merchant: byMerchant };
+    }
+
+    // Check if storeCode matches an Organization code (case-insensitive)
+    const { data: orgByCode } = await supabase
+      .from('organizations')
+      .select('id, name, code, status')
+      .ilike('code', cleanStore)
+      .eq('status', 'Active')
+      .maybeSingle();
+
+    if (!orgByCode) {
+      throw httpError(404, `Store '${cleanStore}' not found or inactive.`);
+    }
+
+    const { data: orgMerchants } = await supabase
+      .from('merchants')
+      .select('*')
+      .eq('organization_id', orgByCode.id)
+      .eq('status', 'Active')
+      .order('created_at', { ascending: true })
+      .limit(1);
+
+    if (orgMerchants && orgMerchants.length > 0) {
+      return { organizationId: orgByCode.id, merchant: orgMerchants[0] };
+    }
+
+    return provisionDemoMerchantForOrg(orgByCode.id, `${orgByCode.name} Store`);
+  }
+
+  // 2. Explicit env key if configured
   if (process.env.DEMO_MERCHANT_API_KEY) {
     const keyHash = hashApiKey(process.env.DEMO_MERCHANT_API_KEY.trim());
     const { data: keyRow } = await supabase
@@ -151,30 +195,34 @@ const resolveDemoMerchant = async () => {
     }
   }
 
-  // Fallback: first active merchant
+  // 3. Fallback: newest active merchant
   const { data: merchants } = await supabase
     .from('merchants')
     .select('*')
     .eq('status', 'Active')
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
     .limit(1);
 
   if (merchants && merchants.length > 0) {
     return { organizationId: merchants[0].organization_id, merchant: merchants[0] };
   }
 
-  // Auto-provision a FreshKart Demo Store merchant under the first active organization
+  // 4. Auto-provision under newest active business (preferring custom org over ORG-DEFAULT)
   const { data: orgs } = await supabase
     .from('organizations')
-    .select('id')
+    .select('id, name')
     .eq('status', 'Active')
-    .order('created_at', { ascending: true })
-    .limit(1);
+    .order('created_at', { ascending: false });
 
   if (!orgs || orgs.length === 0) {
     throw httpError(400, 'No active organization found to receive demo orders.');
   }
-  const orgId = orgs[0].id;
+
+  const targetOrg = orgs.find((o) => o.id !== 'ORG-DEFAULT') || orgs[0];
+  return provisionDemoMerchantForOrg(targetOrg.id, `${targetOrg.name} Store`);
+};
+
+const provisionDemoMerchantForOrg = async (orgId, storeName = 'FreshKart Demo Store') => {
   const defaultTeamId = await resolveIntegrationTeamId(orgId, null, null);
   const now = new Date().toISOString();
 
@@ -183,7 +231,7 @@ const resolveDemoMerchant = async () => {
     .insert({
       id: generateId('MER'),
       organization_id: orgId,
-      name: 'FreshKart Demo Store',
+      name: storeName,
       contact_name: 'Store Ops',
       phone: '+91 98400 00000',
       pickup_address: '12, Guindy Industrial Estate, Chennai',
@@ -201,8 +249,8 @@ const resolveDemoMerchant = async () => {
   return { organizationId: orgId, merchant: createdMerchant };
 };
 
-const createDemoShopOrder = async (input) => {
-  const integration = await resolveDemoMerchant();
+const createDemoShopOrder = async (input, storeCode) => {
+  const integration = await resolveDemoMerchant(storeCode);
   return createOrderFromMerchant(integration, input);
 };
 

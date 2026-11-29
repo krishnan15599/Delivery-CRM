@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import {
   ShoppingBag,
@@ -124,6 +124,8 @@ const PRODUCTS: Product[] = [
 const CATEGORIES = ['All', 'Electronics', 'Apparel', 'Home & Kitchen', 'Beauty'];
 
 export const DemoShop: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const storeCode = searchParams.get('store')?.trim() || '';
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [cart, setCart] = useState<CartItem[]>([{ product: PRODUCTS[0], qty: 1 }]);
@@ -211,8 +213,11 @@ export const DemoShop: React.FC = () => {
 
     try {
       setPlacing(true);
+      const endpoint = storeCode
+        ? `/demo-shop/orders?store=${encodeURIComponent(storeCode)}`
+        : '/demo-shop/orders';
       const res = await shopApi.post<{ data: PlacedOrderResult }>(
-        '/demo-shop/orders',
+        endpoint,
         {
           externalOrderId,
           customerName: customerName.trim(),

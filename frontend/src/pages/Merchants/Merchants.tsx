@@ -41,7 +41,7 @@ export const Merchants: React.FC = () => {
     },
     [toast]
   );
-  const { role } = useAuth();
+  const { role, user } = useAuth();
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -219,7 +219,13 @@ export const Merchants: React.FC = () => {
         subtitle="Manage partner shops sending orders into your courier hubs and generate their API keys."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Link to="/demo-shop">
+            <Link
+              to={
+                user?.organization?.code
+                  ? `/demo-shop?store=${encodeURIComponent(user.organization.code)}`
+                  : '/demo-shop'
+              }
+            >
               <Button variant="outline" leftIcon={<ShoppingBag className="w-4 h-4" />}>
                 Open Demo Shop
               </Button>

@@ -22,7 +22,8 @@ const getOrderStatus = async (req, res) => {
 };
 
 const createDemoOrder = async (req, res) => {
-  const result = await integrationService.createDemoShopOrder(req.body);
+  const storeCode = req.query.store || req.headers['x-store-code'] || null;
+  const result = await integrationService.createDemoShopOrder(req.body, storeCode);
   return sendSuccess(res, 201, 'Order placed successfully', result);
 };
 
