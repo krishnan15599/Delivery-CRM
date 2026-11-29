@@ -107,6 +107,15 @@ async function main() {
     assert.ok(!res.error);
     assert.strictEqual(res.value.codAmount, 500);
     assert.strictEqual(res.value.paymentStatus, 'Pending');
+
+    const resExplicit = validateIntegrationOrder({
+      customerName: 'Karthik',
+      deliveryAddress: 'Anna Nagar, Chennai',
+      amount: 500,
+      paymentStatus: 'paid',
+    });
+    assert.ok(!resExplicit.error);
+    assert.strictEqual(resExplicit.value.paymentStatus, 'Paid');
   });
   test('hashApiKey produces deterministic 64-char SHA-256 hex', () => {
     const h1 = hashApiKey('dk_live_test123');

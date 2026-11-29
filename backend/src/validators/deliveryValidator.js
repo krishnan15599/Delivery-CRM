@@ -205,6 +205,7 @@ const validateBulkAssign = (body = {}) => {
 module.exports = {
   VALID_DELIVERY_STATUSES,
   VALID_PAYMENT_STATUSES,
+  normalizePaymentStatus,
   validateCreateDelivery,
   validateUpdateDelivery,
   validateDeliveryStatusTransition,
