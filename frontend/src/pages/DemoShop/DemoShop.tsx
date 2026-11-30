@@ -128,16 +128,16 @@ export const DemoShop: React.FC = () => {
   const storeCode = searchParams.get('store')?.trim() || '';
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [cart, setCart] = useState<CartItem[]>([{ product: PRODUCTS[0], qty: 1 }]);
+  const [cart, setCart] = useState<CartItem[]>([]);
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
-  const [customerName, setCustomerName] = useState('Karthik Subramanian');
-  const [customerPhone, setCustomerPhone] = useState('+91 98401 11223');
-  const [deliveryAddress, setDeliveryAddress] = useState('14, Anna Nagar East, 2nd Main Road');
-  const [city, setCity] = useState('Chennai');
-  const [pincode, setPincode] = useState('600102');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [city, setCity] = useState('');
+  const [pincode, setPincode] = useState('');
   const [paymentMode, setPaymentMode] = useState<'COD' | 'Paid'>('COD');
 
   const [placing, setPlacing] = useState(false);
@@ -223,7 +223,7 @@ export const DemoShop: React.FC = () => {
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
           deliveryAddress: deliveryAddress.trim(),
-          city: city.trim() || 'Chennai',
+          city: city.trim(),
           pincode: pincode.trim(),
           packageType: cart[0].product.category,
           itemDescription,
@@ -236,6 +236,11 @@ export const DemoShop: React.FC = () => {
 
       setPlacedOrder(res.data.data);
       setCart([]);
+      setCustomerName('');
+      setCustomerPhone('');
+      setDeliveryAddress('');
+      setCity('');
+      setPincode('');
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
@@ -609,6 +614,7 @@ export const DemoShop: React.FC = () => {
                 <Input
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Enter full name"
                   required
                 />
               </FormField>
@@ -616,6 +622,7 @@ export const DemoShop: React.FC = () => {
                 <Input
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="Enter mobile number"
                 />
               </FormField>
             </div>
@@ -624,16 +631,25 @@ export const DemoShop: React.FC = () => {
               <Input
                 value={deliveryAddress}
                 onChange={(e) => setDeliveryAddress(e.target.value)}
+                placeholder="House/Flat, Street, Area"
                 required
               />
             </FormField>
 
             <div className="grid grid-cols-2 gap-3">
               <FormField label="City">
-                <Input value={city} onChange={(e) => setCity(e.target.value)} />
+                <Input
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="Enter city"
+                />
               </FormField>
               <FormField label="Pincode">
-                <Input value={pincode} onChange={(e) => setPincode(e.target.value)} />
+                <Input
+                  value={pincode}
+                  onChange={(e) => setPincode(e.target.value)}
+                  placeholder="Enter pincode"
+                />
               </FormField>
             </div>
 
