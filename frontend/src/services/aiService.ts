@@ -6,9 +6,22 @@ export interface AiHistoryItem {
   text: string;
 }
 
+export interface PendingAiAction {
+  tool: string;
+  title: string;
+  summary: string;
+  args: Record<string, unknown>;
+}
+
 export interface AiChatResponse {
   reply: string;
   model?: string;
+  pendingAction?: PendingAiAction;
+}
+
+export interface AiConfirmResponse {
+  reply: string;
+  data?: unknown;
 }
 
 interface ApiEnvelope<T> {
@@ -26,9 +39,20 @@ export const aiService = {
         history,
       },
       {
-        // AI tool-calling round-trips can take longer than standard 10s CRUD requests
         timeout: 45000,
       }
+    );
+    return data.data;
+  },
+
+  async confirmAction(
+    tool: string,
+    args: Record<string, unknown>
+  ): Promise<AiConfirmResponse> {
+    const { data } = await api.post<ApiEnvelope<AiConfirmResponse>>(
+      API_ENDPOINTS.AI.CONFIRM,
+      { tool, args },
+      { timeout: 30000 }
     );
     return data.data;
   },

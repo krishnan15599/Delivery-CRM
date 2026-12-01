@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, Send, Sparkles, X, Minimize2, RotateCcw, Loader2 } from 'lucide-react';
+import { Bot, Send, Sparkles, X, Minimize2, RotateCcw, Loader2, Check, Ban } from 'lucide-react';
 import type { UserRole } from '../../types/auth';
-import { aiService } from '../../services/aiService';
+import { aiService, type PendingAiAction } from '../../services/aiService';
 import { apiErrorMessage } from '../../services/platformService';
 
 interface AssistantMessage {
@@ -9,6 +9,8 @@ interface AssistantMessage {
   sender: 'assistant' | 'user';
   text: string;
   timestamp: string;
+  pendingAction?: PendingAiAction;
+  actionState?: 'pending' | 'applying' | 'agreed' | 'cancelled';
 }
 
 interface RoleAssistantConfig {
@@ -131,6 +133,8 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
         sender: 'assistant',
         text: result.reply,
         timestamp: formatTime(),
+        pendingAction: result.pendingAction,
+        actionState: result.pendingAction ? 'pending' : undefined,
       };
       setMessages((prev) => [...prev, replyMsg]);
     } catch (err) {
@@ -143,6 +147,57 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
       setMessages((prev) => [...prev, errorMsg]);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleActionDecision = async (
+    messageId: string,
+    decision: 'agree' | 'cancel',
+    action: PendingAiAction
+  ) => {
+    if (decision === 'cancel') {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === messageId ? { ...m, actionState: 'cancelled' } : m))
+      );
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `assistant-${nextIdRef.current++}`,
+          sender: 'assistant',
+          text: `Cancelled: ${action.title}.`,
+          timestamp: formatTime(),
+        },
+      ]);
+      return;
+    }
+
+    setMessages((prev) =>
+      prev.map((m) => (m.id === messageId ? { ...m, actionState: 'applying' } : m))
+    );
+
+    try {
+      const res = await aiService.confirmAction(action.tool, action.args);
+      setMessages((prev) =>
+        prev
+          .map((m) => (m.id === messageId ? { ...m, actionState: 'agreed' as const } : m))
+          .concat({
+            id: `assistant-${nextIdRef.current++}`,
+            sender: 'assistant',
+            text: res.reply,
+            timestamp: formatTime(),
+          })
+      );
+    } catch (err) {
+      setMessages((prev) =>
+        prev
+          .map((m) => (m.id === messageId ? { ...m, actionState: 'pending' as const } : m))
+          .concat({
+            id: `assistant-${nextIdRef.current++}`,
+            sender: 'assistant',
+            text: apiErrorMessage(err, 'Could not complete action. Please try again.'),
+            timestamp: formatTime(),
+          })
+      );
     }
   };
 
@@ -244,6 +299,60 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
                     }`}
                   >
                     <p className="whitespace-pre-wrap">{msg.text}</p>
+                    {msg.pendingAction && (
+                      <div className="mt-2.5 rounded-xl border border-[#DDE5E3] bg-[#F2F5F4] p-2.5 text-[#10201F]">
+                        <p className="text-[11px] font-semibold text-[#0F2A2E]">
+                          {msg.pendingAction.title}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#5E716F]">
+                          {msg.pendingAction.summary}
+                        </p>
+
+                        {msg.actionState === 'pending' && (
+                          <div className="mt-2 flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleActionDecision(msg.id, 'agree', msg.pendingAction!)
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#0F2A2E] px-2.5 py-1 text-[11px] font-semibold text-[#F2B705] transition-colors hover:bg-[#18424A]"
+                            >
+                              <Check className="h-3 w-3" />
+                              Agree
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleActionDecision(msg.id, 'cancel', msg.pendingAction!)
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#DDE5E3] bg-white px-2.5 py-1 text-[11px] font-medium text-[#5E716F] transition-colors hover:bg-[#DDE5E3]/40"
+                            >
+                              <Ban className="h-3 w-3" />
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+
+                        {msg.actionState === 'applying' && (
+                          <div className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-[#0F2A2E]">
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                            <span>Applying...</span>
+                          </div>
+                        )}
+
+                        {msg.actionState === 'agreed' && (
+                          <p className="mt-2 text-[11px] font-medium text-[#1E8E5A]">
+                            Confirmed
+                          </p>
+                        )}
+
+                        {msg.actionState === 'cancelled' && (
+                          <p className="mt-2 text-[11px] font-medium text-[#5E716F]">
+                            Cancelled
+                          </p>
+                        )}
+                      </div>
+                    )}
                     <span
                       className={`mt-1 block text-[10px] ${
                         isUser ? 'text-[#C9DAD8]' : 'text-[#5E716F]'

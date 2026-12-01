@@ -35,6 +35,35 @@ const chat = async (req, res, next) => {
   }
 };
 
+/**
+ * POST /api/ai/confirm
+ * Executes a confirmed AI action after re-verifying user role and inputs.
+ */
+const confirm = async (req, res, next) => {
+  try {
+    if (!req.user || !AI_ASSISTANT_ENABLED_ROLES.includes(req.user.role)) {
+      return sendError(res, 403, 'AI Assistant is not enabled for your role yet.');
+    }
+
+    const tool = typeof req.body?.tool === 'string' ? req.body.tool.trim() : '';
+    const args = req.body?.args && typeof req.body.args === 'object' ? req.body.args : {};
+    if (!tool) {
+      return sendError(res, 400, 'Action tool name is required.');
+    }
+
+    const result = await aiService.executeConfirmedAction({
+      user: req.user,
+      tool,
+      args,
+    });
+
+    return sendSuccess(res, 200, 'Action executed successfully', result);
+  } catch (err) {
+    return next(err);
+  }
+};
+
 module.exports = {
   chat,
+  confirm,
 };

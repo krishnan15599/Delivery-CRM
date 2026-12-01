@@ -45,6 +45,7 @@ export const API_ENDPOINTS = {
   },
   AI: {
     CHAT: '/ai/chat',
+    CONFIRM: '/ai/confirm',
   },
   NOTIFICATIONS: {
     BASE: '/notifications',
