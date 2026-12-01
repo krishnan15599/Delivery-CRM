@@ -1,4 +1,5 @@
 const aiService = require('../services/aiService');
+const ttsService = require('../services/ttsService');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 
 // Add more roles here when rolling out AI Assistant to other logins
@@ -63,7 +64,46 @@ const confirm = async (req, res, next) => {
   }
 };
 
+/**
+ * POST /api/ai/tts
+ * Converts AI assistant text into MP3 audio via ElevenLabs.
+ */
+const tts = async (req, res, next) => {
+  try {
+    if (!req.user || !AI_ASSISTANT_ENABLED_ROLES.includes(req.user.role)) {
+      return sendError(res, 403, 'AI Assistant is not enabled for your role yet.');
+    }
+
+    const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!rawText) {
+      return sendError(res, 400, 'Text is required.');
+    }
+    if (rawText.length > 1000) {
+      return sendError(res, 400, 'Text must be 1000 characters or fewer.');
+    }
+
+    const targetLanguage =
+      typeof req.body?.targetLanguage === 'string' && req.body.targetLanguage.trim()
+        ? req.body.targetLanguage.trim()
+        : req.user.preferredLanguage || 'en';
+
+    const { audioBuffer, contentType, languageCode } = await ttsService.synthesizeSpeech({
+      text: rawText,
+      voiceId: req.body?.voiceId,
+      targetLanguage,
+    });
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('X-Spoken-Language', languageCode);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).send(audioBuffer);
+  } catch (err) {
+    return next(err);
+  }
+};
+
 module.exports = {
   chat,
   confirm,
+  tts,
 };

@@ -19,6 +19,7 @@ export interface Agent {
   rating: number;
   joiningDate: string;
   avatarUrl?: string;
+  preferredLanguage?: string | null;
 }
 
 /**
@@ -55,6 +56,7 @@ export interface CreateAgentInput {
   vehicleNumber: string;
   hubLocation: string;
   status?: AgentStatus;
+  preferredLanguage?: string | null;
 }
 
 export interface UpdateAgentInput extends Partial<CreateAgentInput> {

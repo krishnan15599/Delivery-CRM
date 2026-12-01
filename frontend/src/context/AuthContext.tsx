@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { User, UserRole } from '../types/auth';
 import { authService } from '../services/authService';
+import api from '../services/api';
+import { API_ENDPOINTS } from '../constants/endpoints';
 
 export interface AuthContextType {
   user: User | null;
@@ -9,6 +11,7 @@ export interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password?: string) => Promise<User>;
   logout: () => void;
+  updatePreferredLanguage: (preferredLanguage: string) => Promise<void>;
   hasRole: (allowedRoles: UserRole[]) => boolean;
   canAccessRoute: (pathname: string) => boolean;
   getDefaultRoute: () => string;
@@ -95,6 +98,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   }, []);
 
+  const updatePreferredLanguage = useCallback(async (preferredLanguage: string) => {
+    const { data } = await api.patch<{
+      success: boolean;
+      data: { preferredLanguage: string };
+    }>(API_ENDPOINTS.PROFILES.MY_LANGUAGE, { preferredLanguage });
+
+    const savedLanguage = data?.data?.preferredLanguage || preferredLanguage;
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, preferredLanguage: savedLanguage };
+      localStorage.setItem('delivery_crm_auth_user', JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
 
   const hasRole = useCallback(
     (allowedRoles: UserRole[]): boolean => {
@@ -126,6 +144,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         login,
         logout,
+        updatePreferredLanguage,
         hasRole,
         canAccessRoute,
         getDefaultRoute,

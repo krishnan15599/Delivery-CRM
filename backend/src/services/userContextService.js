@@ -1,7 +1,8 @@
 const { supabase } = require('../config/supabase');
 
 // Columns needed to build a request user. Never include secrets here.
-const PROFILE_COLUMNS = 'id, name, email, role, phone, avatar_url, status, organization_id, auth_user_id';
+const BASE_PROFILE_COLUMNS = 'id, name, email, role, phone, avatar_url, status, organization_id, auth_user_id';
+const PROFILE_COLUMNS = `${BASE_PROFILE_COLUMNS}, preferred_language`;
 
 const toUserContext = (profile, organization, teamIds, agentId) => ({
   id: profile.id,
@@ -11,6 +12,7 @@ const toUserContext = (profile, organization, teamIds, agentId) => ({
   phone: profile.phone || null,
   avatarUrl: profile.avatar_url || null,
   status: profile.status || 'Active',
+  preferredLanguage: profile.preferred_language || null,
   organizationId: profile.organization_id || null,
   organization,
   teamIds,
@@ -88,7 +90,20 @@ const getProfileForContext = async (column, value) => {
     .select(PROFILE_COLUMNS)
     .eq(column, value)
     .maybeSingle();
-  if (error) throw error;
+
+  if (error) {
+    // Graceful fallback if 11_preferred_language.sql migration hasn't been applied yet
+    if (String(error.message || '').includes('preferred_language')) {
+      const fallback = await supabase
+        .from('profiles')
+        .select(BASE_PROFILE_COLUMNS)
+        .eq(column, value)
+        .maybeSingle();
+      if (fallback.error) throw fallback.error;
+      return fallback.data;
+    }
+    throw error;
+  }
   return data;
 };
 

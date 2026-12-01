@@ -63,6 +63,7 @@ const testUserFromPayload = (payload) => ({
   phone: null,
   avatarUrl: null,
   status: 'Active',
+  preferredLanguage: payload.preferredLanguage || null,
   organizationId: payload.organizationId || null,
   organization: payload.organizationId
     ? { id: payload.organizationId, name: 'Test Business', code: 'TEST', status: 'Active' }

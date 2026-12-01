@@ -5,6 +5,7 @@ import Sidebar from './Sidebar';
 import { useAuth } from '../../context/AuthContext';
 import type { UserRole } from '../../types/auth';
 import AiAssistant from '../../components/common/AiAssistant';
+import AgentLanguagePromptModal from '../../components/common/AgentLanguagePromptModal';
 
 // Add more roles here when rolling out AI Assistant to other logins
 const AI_ASSISTANT_ENABLED_ROLES: UserRole[] = ['SuperAdmin', 'Admin', 'Manager', 'Agent'];
@@ -53,6 +54,7 @@ const DashboardLayout = () => {
       </div>
 
       {role && AI_ASSISTANT_ENABLED_ROLES.includes(role) && <AiAssistant key={role} role={role} />}
+      <AgentLanguagePromptModal />
     </div>
   );
 };

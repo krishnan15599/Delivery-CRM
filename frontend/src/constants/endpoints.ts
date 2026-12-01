@@ -27,6 +27,7 @@ export const API_ENDPOINTS = {
     BASE: '/profiles',
     CURRENT: '/profiles/current',
     ME: '/profiles/me',
+    MY_LANGUAGE: '/profiles/me/language',
     BY_ID: (id: string) => `/profiles/${id}`,
   },
   ORGANIZATION: {
@@ -46,6 +47,7 @@ export const API_ENDPOINTS = {
   AI: {
     CHAT: '/ai/chat',
     CONFIRM: '/ai/confirm',
+    TTS: '/ai/tts',
   },
   NOTIFICATIONS: {
     BASE: '/notifications',

@@ -1,5 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, Send, Sparkles, X, Minimize2, RotateCcw, Loader2, Check, Ban } from 'lucide-react';
+import { Bot, Send, Sparkles, X, Minimize2, RotateCcw, Loader2, Check, Ban, Volume2, Square, Mic, MicOff } from 'lucide-react';
+
+interface BrowserSpeechRecognitionEvent {
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+}
+
+interface BrowserSpeechRecognition {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => BrowserSpeechRecognition;
+
+const getSpeechRecognitionCtor = (): SpeechRecognitionConstructor | null => {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  return win.SpeechRecognition || win.webkitSpeechRecognition || null;
+};
 import type { UserRole } from '../../types/auth';
 import { aiService, type PendingAiAction } from '../../services/aiService';
 import { apiErrorMessage } from '../../services/platformService';
@@ -89,6 +115,9 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [loadingAudioId, setLoadingAudioId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AssistantMessage[]>(() => [
     {
       id: 'welcome-1',
@@ -99,6 +128,42 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
   ]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const nextIdRef = useRef(1);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const speechPrefixRef = useRef('');
+  const supportsSpeechInput = Boolean(getSpeechRecognitionCtor());
+
+  const stopListening = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  };
+
+  const stopSpeech = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingId(null);
+    setLoadingAudioId(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+      stopListening();
+    };
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -203,10 +268,54 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    stopListening();
     sendMessage(input);
   };
 
+  const toggleListening = () => {
+    if (isListening) {
+      stopListening();
+      return;
+    }
+
+    const RecognitionCtor = getSpeechRecognitionCtor();
+    if (!RecognitionCtor) return;
+
+    stopSpeech();
+    const recognition = new RecognitionCtor();
+    recognition.lang = navigator.language || 'en-US';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    const trimmedExisting = input.trim();
+    speechPrefixRef.current = trimmedExisting ? `${trimmedExisting} ` : '';
+
+    recognition.onresult = (event) => {
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i += 1) {
+        transcript += event.results[i][0]?.transcript || '';
+      }
+      setInput(`${speechPrefixRef.current}${transcript}`.trimStart());
+    };
+
+    recognition.onerror = () => {
+      recognitionRef.current = null;
+      setIsListening(false);
+    };
+
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      setIsListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    setIsListening(true);
+    recognition.start();
+  };
+
   const handleReset = () => {
+    stopSpeech();
+    stopListening();
     setMessages([
       {
         id: `welcome-${nextIdRef.current++}`,
@@ -216,6 +325,41 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
       },
     ]);
     setInput('');
+  };
+
+  const speakMessage = async (msg: AssistantMessage) => {
+    if (speakingId === msg.id || loadingAudioId === msg.id) {
+      stopSpeech();
+      return;
+    }
+
+    stopSpeech();
+    setLoadingAudioId(msg.id);
+
+    try {
+      const blob = await aiService.synthesizeSpeech(msg.text);
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audioUrlRef.current = url;
+
+      audio.onended = () => stopSpeech();
+      audio.onerror = () => stopSpeech();
+
+      setLoadingAudioId(null);
+      setSpeakingId(msg.id);
+      await audio.play();
+    } catch {
+      // Fallback to browser Web Speech API when ElevenLabs is unconfigured or quota-limited
+      setLoadingAudioId(null);
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(msg.text);
+        utterance.onend = () => setSpeakingId(null);
+        utterance.onerror = () => setSpeakingId(null);
+        setSpeakingId(msg.id);
+        window.speechSynthesis.speak(utterance);
+      }
+    }
   };
 
   return (
@@ -353,13 +497,37 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
                         )}
                       </div>
                     )}
-                    <span
-                      className={`mt-1 block text-[10px] ${
+                    <div
+                      className={`mt-1 flex items-center justify-between gap-2 text-[10px] ${
                         isUser ? 'text-[#C9DAD8]' : 'text-[#5E716F]'
                       }`}
                     >
-                      {msg.timestamp}
-                    </span>
+                      <span>{msg.timestamp}</span>
+                      {!isUser && (
+                        <button
+                          type="button"
+                          onClick={() => speakMessage(msg)}
+                          title={speakingId === msg.id ? 'Stop audio' : 'Listen'}
+                          aria-label={speakingId === msg.id ? 'Stop audio' : 'Listen to reply'}
+                          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-[#0F2A2E] transition-colors hover:bg-[#F2F5F4]"
+                        >
+                          {loadingAudioId === msg.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : speakingId === msg.id ? (
+                            <Square className="h-2.5 w-2.5 fill-current" />
+                          ) : (
+                            <Volume2 className="h-3 w-3" />
+                          )}
+                          <span>
+                            {loadingAudioId === msg.id
+                              ? 'Loading'
+                              : speakingId === msg.id
+                                ? 'Stop'
+                                : 'Listen'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -410,10 +578,30 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={isLoading}
-              placeholder="Ask AI Assistant..."
+              placeholder={isListening ? 'Listening... speak now' : 'Ask AI Assistant...'}
               aria-label="Ask AI Assistant"
-              className="flex-1 rounded-xl border border-[#DDE5E3] bg-[#F2F5F4] px-3 py-2 text-xs text-[#10201F] placeholder-[#5E716F] outline-none transition-colors focus:border-[#0F2A2E] focus:bg-white disabled:opacity-60"
+              className={`flex-1 rounded-xl border bg-[#F2F5F4] px-3 py-2 text-xs text-[#10201F] placeholder-[#5E716F] outline-none transition-colors focus:bg-white disabled:opacity-60 ${
+                isListening
+                  ? 'border-[#D9383A] focus:border-[#D9383A]'
+                  : 'border-[#DDE5E3] focus:border-[#0F2A2E]'
+              }`}
             />
+            {supportsSpeechInput && (
+              <button
+                type="button"
+                onClick={toggleListening}
+                disabled={isLoading}
+                title={isListening ? 'Stop recording' : 'Speak to type'}
+                aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
+                  isListening
+                    ? 'animate-pulse border-[#D9383A] bg-[#D9383A] text-white'
+                    : 'border-[#DDE5E3] bg-[#F2F5F4] text-[#0F2A2E] hover:border-[#0F2A2E] hover:bg-white'
+                }`}
+              >
+                {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              </button>
+            )}
             <button
               type="submit"
               disabled={!input.trim() || isLoading}

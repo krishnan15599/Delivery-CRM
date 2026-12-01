@@ -8,6 +8,7 @@ import {
   Button,
 } from '../../components/common';
 import type { Agent, CreateAgentInput, AgentStatus, VehicleType } from '../../types/agent';
+import { LANGUAGE_OPTIONS } from '../../constants/languages';
 
 export interface AddEditAgentModalProps {
   isOpen: boolean;
@@ -31,6 +32,7 @@ export const AddEditAgentModal: React.FC<AddEditAgentModalProps> = ({
     vehicleNumber: '',
     hubLocation: 'Indiranagar Hub',
     status: 'Active',
+    preferredLanguage: '',
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -47,6 +49,7 @@ export const AddEditAgentModal: React.FC<AddEditAgentModalProps> = ({
         vehicleNumber: agentToEdit.vehicleNumber,
         hubLocation: agentToEdit.hubLocation,
         status: agentToEdit.status,
+        preferredLanguage: agentToEdit.preferredLanguage || '',
       });
     } else {
       setFormData({
@@ -57,6 +60,7 @@ export const AddEditAgentModal: React.FC<AddEditAgentModalProps> = ({
         vehicleNumber: '',
         hubLocation: 'Indiranagar Hub',
         status: 'Active',
+        preferredLanguage: '',
       });
     }
     setErrors({});
@@ -231,6 +235,22 @@ export const AddEditAgentModal: React.FC<AddEditAgentModalProps> = ({
             />
           </FormField>
         </div>
+
+        <FormField label="Preferred Voice Language">
+          <Select
+            value={formData.preferredLanguage || ''}
+            onChange={(e) =>
+              setFormData({ ...formData, preferredLanguage: e.target.value })
+            }
+            options={[
+              { value: '', label: 'Not set (Ask agent on first login)' },
+              ...LANGUAGE_OPTIONS.map((lang) => ({
+                value: lang.code,
+                label: lang.nativeLabel,
+              })),
+            ]}
+          />
+        </FormField>
       </form>
     </Modal>
   );

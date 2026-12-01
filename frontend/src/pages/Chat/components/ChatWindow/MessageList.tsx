@@ -1,6 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from '../../../../types/chat';
 import { MessageBubble } from './MessageBubble';
+import { useAuth } from '../../../../context/AuthContext';
+import { createSpeechController } from '../../../../utils/speechUtils';
 
 export interface MessageListProps {
   messages: ChatMessage[];
@@ -13,11 +15,53 @@ export const MessageList: React.FC<MessageListProps> = ({
   currentUserId,
   typingUserName,
 }) => {
+  const { user } = useAuth();
   const endRef = useRef<HTMLDivElement>(null);
+  const speechRef = useRef<ReturnType<typeof createSpeechController> | null>(null);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [loadingAudioId, setLoadingAudioId] = useState<string | null>(null);
+
+  if (!speechRef.current) {
+    speechRef.current = createSpeechController();
+  }
+
+  useEffect(() => {
+    return () => {
+      speechRef.current?.stop();
+    };
+  }, []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, typingUserName]);
+
+  const handleSpeakMessage = async (msg: ChatMessage) => {
+    const controller = speechRef.current;
+    if (!controller) return;
+
+    if (speakingId === msg.id || loadingAudioId === msg.id) {
+      controller.stop();
+      setSpeakingId(null);
+      setLoadingAudioId(null);
+      return;
+    }
+
+    await controller.speak(msg.text, {
+      targetLanguage: user?.preferredLanguage || 'en',
+      onLoading: () => {
+        setSpeakingId(null);
+        setLoadingAudioId(msg.id);
+      },
+      onStart: () => {
+        setLoadingAudioId(null);
+        setSpeakingId(msg.id);
+      },
+      onEnd: () => {
+        setLoadingAudioId(null);
+        setSpeakingId(null);
+      },
+    });
+  };
 
   return (
     <div
@@ -33,6 +77,9 @@ export const MessageList: React.FC<MessageListProps> = ({
           key={msg.id}
           message={msg}
           isMe={msg.senderId === currentUserId || msg.senderProfileId === currentUserId}
+          isSpeaking={speakingId === msg.id}
+          isLoadingAudio={loadingAudioId === msg.id}
+          onSpeak={() => handleSpeakMessage(msg)}
         />
       ))}
 

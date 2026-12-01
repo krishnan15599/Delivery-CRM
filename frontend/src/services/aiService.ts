@@ -56,6 +56,21 @@ export const aiService = {
     );
     return data.data;
   },
+
+  async synthesizeSpeech(text: string, targetLanguage?: string | null): Promise<Blob> {
+    const { data } = await api.post<Blob>(
+      API_ENDPOINTS.AI.TTS,
+      {
+        text: text.slice(0, 1000),
+        ...(targetLanguage ? { targetLanguage } : {}),
+      },
+      {
+        responseType: 'blob',
+        timeout: 20000,
+      }
+    );
+    return data;
+  },
 };
 
 export default aiService;

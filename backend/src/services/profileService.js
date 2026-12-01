@@ -9,6 +9,7 @@ const {
   resolveTeamId,
   httpError,
 } = require('../utils/access');
+const { VALID_LANGUAGE_CODES, normalizeLanguageCode } = require('../constants/languages');
 const teamService = require('./teamService');
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -44,7 +45,7 @@ const deleteAuthUserQuietly = async (authUserId) => {
  * Create a login (Supabase Auth user) and its profile inside a business.
  * If the profile insert fails, the login is removed again.
  */
-const createUserAccount = async ({ organizationId, name, email, phone, role, temporaryPassword, avatarUrl, id }) => {
+const createUserAccount = async ({ organizationId, name, email, phone, role, temporaryPassword, avatarUrl, preferredLanguage, id }) => {
   const cleanEmail = email.toLowerCase().trim();
 
   const existing = await getProfileByEmail(cleanEmail);
@@ -73,6 +74,7 @@ const createUserAccount = async ({ organizationId, name, email, phone, role, tem
     role,
     phone: phone || null,
     avatar_url: avatarUrl || null,
+    preferred_language: normalizeLanguageCode(preferredLanguage),
     status: 'Active',
     created_at: now,
     updated_at: now,
@@ -283,6 +285,7 @@ const createProfile = async (actor, input) => {
     role,
     temporaryPassword: input.temporaryPassword,
     avatarUrl: input.avatarUrl,
+    preferredLanguage: input.preferredLanguage,
     id: input.id,
   });
 
@@ -412,6 +415,30 @@ const deleteProfile = async (actor, id) => {
   return true;
 };
 
+/** Allows any authenticated user to save or update their own preferred language. */
+const updateOwnPreferredLanguage = async (user, preferredLanguage) => {
+  const normalized = normalizeLanguageCode(preferredLanguage);
+  if (!normalized) {
+    throw httpError(
+      400,
+      `Invalid preferredLanguage. Must be one of: ${VALID_LANGUAGE_CODES.join(', ')}`
+    );
+  }
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({
+      preferred_language: normalized,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', user.id)
+    .select('id, preferred_language')
+    .single();
+
+  if (error) throw error;
+  return { preferredLanguage: data.preferred_language };
+};
+
 module.exports = {
   // scoped
   listProfiles,
@@ -419,6 +446,7 @@ module.exports = {
   createProfile,
   updateProfile,
   deleteProfile,
+  updateOwnPreferredLanguage,
   // internal (used by agent / platform services)
   getProfileByEmail,
   createUserAccount,

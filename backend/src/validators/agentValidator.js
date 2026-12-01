@@ -1,4 +1,5 @@
 const { safeTrim } = require('../utils/sanitize');
+const { VALID_LANGUAGE_CODES, normalizeLanguageCode } = require('../constants/languages');
 
 const VALID_VEHICLE_TYPES = ['Bike', 'Scooter', 'Van', 'Truck'];
 const VALID_AGENT_STATUSES = ['Active', 'On Delivery', 'Off Duty', 'Inactive'];
@@ -22,6 +23,18 @@ const validateCreateAgent = (body = {}) => {
   }
   const joiningDate = safeTrim(body.joiningDate || body.joining_date) || new Date().toISOString().split('T')[0];
   const avatarUrl = safeTrim(body.avatarUrl || body.avatar_url);
+  const rawLang = body.preferredLanguage ?? body.preferred_language;
+  let preferredLanguage = null;
+  if (rawLang !== undefined && rawLang !== null && String(rawLang).trim() !== '') {
+    preferredLanguage = normalizeLanguageCode(rawLang);
+    if (!preferredLanguage) {
+      return {
+        error: {
+          message: `Invalid preferredLanguage. Must be one of: ${VALID_LANGUAGE_CODES.join(', ')}`,
+        },
+      };
+    }
+  }
 
   if (!name || !phone) {
     return {
@@ -65,6 +78,7 @@ const validateCreateAgent = (body = {}) => {
       rating,
       joiningDate,
       avatarUrl,
+      preferredLanguage,
     },
   };
 };
@@ -129,6 +143,22 @@ const validateUpdateAgent = (body = {}) => {
   }
   if (body.avatarUrl !== undefined || body.avatar_url !== undefined) {
     updates.avatarUrl = safeTrim(body.avatarUrl || body.avatar_url);
+  }
+  const rawLang = body.preferredLanguage ?? body.preferred_language;
+  if (rawLang !== undefined) {
+    if (rawLang === null || String(rawLang).trim() === '') {
+      updates.preferredLanguage = null;
+    } else {
+      const normalized = normalizeLanguageCode(rawLang);
+      if (!normalized) {
+        return {
+          error: {
+            message: `Invalid preferredLanguage. Must be one of: ${VALID_LANGUAGE_CODES.join(', ')}`,
+          },
+        };
+      }
+      updates.preferredLanguage = normalized;
+    }
   }
 
   return { value: updates };

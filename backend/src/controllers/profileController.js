@@ -47,6 +47,17 @@ const deleteProfile = async (req, res) => {
   return sendSuccess(res, 200, 'Profile deleted successfully', { id: req.params.id });
 };
 
+const updateMyLanguage = async (req, res) => {
+  if (!req.user) {
+    return sendError(res, 401, 'Authentication required.');
+  }
+  const result = await profileService.updateOwnPreferredLanguage(
+    req.user,
+    req.body?.preferredLanguage ?? req.body?.preferred_language
+  );
+  return sendSuccess(res, 200, 'Preferred language updated successfully', result);
+};
+
 module.exports = {
   getProfiles,
   getCurrentProfile,
@@ -54,4 +65,5 @@ module.exports = {
   createProfile,
   updateProfile,
   deleteProfile,
+  updateMyLanguage,
 };

@@ -1,6 +1,8 @@
-import React from 'react';
-import { ChevronLeft, Phone } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronLeft, Phone, Languages } from 'lucide-react';
 import type { Conversation } from '../../../../types/chat';
+import { useAuth } from '../../../../context/AuthContext';
+import { LANGUAGE_OPTIONS } from '../../../../constants/languages';
 
 export interface ChatHeaderProps {
   conversation: Conversation;
@@ -26,8 +28,21 @@ const ROLE_SUBTITLE: Record<string, string> = {
 };
 
 export const ChatHeader: React.FC<ChatHeaderProps> = ({ conversation, onBack }) => {
+  const { user, updatePreferredLanguage } = useAuth();
+  const [isUpdatingLang, setIsUpdatingLang] = useState(false);
   const displayName = conversation.participantName.replace(/\s*\(Agent\)\s*$/i, '').trim();
   const roleLabel = ROLE_SUBTITLE[conversation.participantType] || 'Staff';
+
+  const handleLanguageChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const nextLang = e.target.value;
+    if (!nextLang) return;
+    setIsUpdatingLang(true);
+    try {
+      await updatePreferredLanguage(nextLang);
+    } finally {
+      setIsUpdatingLang(false);
+    }
+  };
 
   return (
     <header className="bg-white border-b border-[#DDE5E3] px-3.5 sm:px-5 py-3 flex items-center gap-3 shrink-0">
@@ -61,6 +76,24 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({ conversation, onBack }) 
           {conversation.isOnline ? 'Online now' : 'Offline'} · {roleLabel}
         </small>
       </div>
+
+      {/* Voice Language Preference */}
+      <label className="flex items-center gap-1.5 rounded-[10px] border border-[#DDE5E3] bg-[#F2F5F4] px-2 py-1.5 text-[12px] text-[#10201F]">
+        <Languages className="h-3.5 w-3.5 text-[#0F2A2E] shrink-0" />
+        <select
+          aria-label="Preferred voice language"
+          value={user?.preferredLanguage || 'en'}
+          onChange={handleLanguageChange}
+          disabled={isUpdatingLang}
+          className="bg-transparent text-[12px] font-medium text-[#10201F] outline-none cursor-pointer disabled:opacity-60"
+        >
+          {LANGUAGE_OPTIONS.map((lang) => (
+            <option key={lang.code} value={lang.code}>
+              {lang.label}
+            </option>
+          ))}
+        </select>
+      </label>
 
       {/* Call Action */}
       {conversation.participantPhone && (

@@ -21,6 +21,7 @@ export interface User {
   token?: string;
   refreshToken?: string;
   status?: 'Active' | 'Inactive';
+  preferredLanguage?: string | null;
   /** null for the SuperAdmin */
   organizationId?: string | null;
   organization?: Organization | null;

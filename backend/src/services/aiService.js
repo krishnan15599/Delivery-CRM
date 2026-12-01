@@ -1,11 +1,15 @@
 const env = require('../config/env');
+const { supabase } = require('../config/supabase');
 const { httpError } = require('../utils/access');
+const { SUPPORTED_LANGUAGES } = require('../constants/languages');
 const { validateCreateOrganization } = require('../validators/platformValidator');
 const { validateCreateAgent, VALID_AGENT_STATUSES } = require('../validators/agentValidator');
 const platformService = require('./platformService');
 const deliveryService = require('./deliveryService');
 const agentService = require('./agentService');
 const integrationService = require('./integrationService');
+const chatService = require('./chatService');
+const ttsService = require('./ttsService');
 
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 const MAX_TOOL_ROUNDS = 3;
@@ -20,6 +24,7 @@ const CONFIRMATION_TOOLS = new Set([
   'assign_delivery',
   'update_agent_status',
   'create_agent',
+  'send_agent_message',
 ]);
 
 const getSystemInstruction = (user) => {
@@ -39,7 +44,7 @@ const getSystemInstruction = (user) => {
   } else if (user.role === 'Admin' || user.role === 'Manager') {
     base.push(
       `You are assisting a business ${user.role}. All tools automatically scope data to their authorized ${user.role === 'Admin' ? 'business' : 'managed teams'}.`,
-      'You can summarize deliveries, list deliveries, list agents, assign or reassign deliveries to agents, block/activate/update agent status, and create new agents.',
+      'You can summarize deliveries, list deliveries, list agents, assign or reassign deliveries to agents, block/activate/update agent status, create new agents, and send direct chat messages to agents (automatically translated to the agent\'s preferred language).',
       'Before calling create_agent, make sure you have at least name and phone (and if email is provided, a temporaryPassword of at least 8 characters).'
     );
   } else if (user.role === 'Agent') {
@@ -220,6 +225,20 @@ const getToolDeclarations = (role) => {
             },
             required: ['name', 'phone'],
           },
+        },
+        {
+          name: 'send_agent_message',
+          description:
+            'Send a direct chat message to an agent, automatically translated into the agent\'s preferred language stored in the database.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              agentName: { type: 'STRING', description: 'Target agent name (e.g. "Mohan").' },
+              agentId: { type: 'STRING', description: 'Target agent ID.' },
+              message: { type: 'STRING', description: 'Message content to send to the agent.' },
+            },
+            required: ['message'],
+          },
         }
       );
     }
@@ -270,7 +289,16 @@ const findScopedAgent = async (user, { agentId, agentName }) => {
   if (agentName) {
     const clean = String(agentName).trim();
     const res = await agentService.listAgents(user, { search: clean, page: 1, pageSize: 10 });
-    const rows = res.data || [];
+    let rows = res.data || [];
+
+    if (rows.length === 0 && /^agent\s+/i.test(clean)) {
+      const withoutPrefix = clean.replace(/^agent\s+/i, '').trim();
+      if (withoutPrefix) {
+        const retry = await agentService.listAgents(user, { search: withoutPrefix, page: 1, pageSize: 10 });
+        rows = retry.data || [];
+      }
+    }
+
     return (
       rows.find((a) => String(a.name).toLowerCase() === clean.toLowerCase()) ||
       rows[0] ||
@@ -571,6 +599,60 @@ const preparePendingAction = async (name, args, user) => {
         },
       };
     }
+
+    if (name === 'send_agent_message') {
+      const rawMessage = typeof args?.message === 'string' ? args.message.trim() : '';
+      if (!rawMessage) {
+        return { error: 'Message text is required.' };
+      }
+
+      const agent = await findScopedAgent(user, {
+        agentId: args?.agentId,
+        agentName: args?.agentName,
+      });
+      if (!agent) {
+        return { error: 'Agent not found in your scope. Please share a valid agent name or ID.' };
+      }
+      if (!agent.user_id) {
+        return { error: `${agent.name} does not have a CRM login account yet, so chat messages cannot be sent to them.` };
+      }
+
+      let targetLanguage = 'en';
+      const { data: profile, error: profileErr } = await supabase
+        .from('profiles')
+        .select('id, preferred_language')
+        .eq('id', agent.user_id)
+        .maybeSingle();
+
+      if (!profileErr && profile?.preferred_language) {
+        targetLanguage = profile.preferred_language;
+      }
+
+      const langLabel = SUPPORTED_LANGUAGES[targetLanguage]?.label || 'English';
+      const { spokenText } = await ttsService.translateTextForSpeech({
+        text: rawMessage,
+        targetLanguage,
+      });
+
+      return {
+        pendingAction: {
+          tool: 'send_agent_message',
+          title: `Send Message to ${agent.name} (${langLabel})`,
+          summary:
+            targetLanguage === 'en'
+              ? `Send "${spokenText}" to ${agent.name}.`
+              : `Send in ${langLabel} to ${agent.name}: "${spokenText}" (from: "${rawMessage}")`,
+          args: {
+            agentId: agent.id,
+            agentName: agent.name,
+            targetUserId: agent.user_id,
+            targetLanguage,
+            originalMessage: rawMessage,
+            translatedMessage: spokenText,
+          },
+        },
+      };
+    }
   }
 
   return { error: `Action '${name}' is not available for role '${user.role}'.` };
@@ -655,6 +737,25 @@ const executeConfirmedAction = async ({ user, tool, args = {} }) => {
       return {
         reply: `Created agent ${created.name} (${created.phone}).`,
         data: created,
+      };
+    }
+
+    if (tool === 'send_agent_message') {
+      if (!args.targetUserId || !(args.translatedMessage || args.originalMessage)) {
+        throw httpError(400, 'targetUserId and message are required.');
+      }
+      const { conversation } = await chatService.getOrCreateDirectStaffConversation(
+        user,
+        args.targetUserId
+      );
+      const messageText = String(args.translatedMessage || args.originalMessage).trim();
+      const sent = await chatService.sendStaffMessage(user, conversation.id, {
+        text: messageText,
+      });
+      const langLabel = SUPPORTED_LANGUAGES[args.targetLanguage]?.label || 'English';
+      return {
+        reply: `Sent message to ${args.agentName || 'agent'} in ${langLabel}: "${sent.text}"`,
+        data: sent,
       };
     }
   }

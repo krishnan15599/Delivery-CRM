@@ -66,6 +66,19 @@ const getAgentById = async (user, id) => {
 
   const { data, error } = await query.eq('id', id).maybeSingle();
   if (error) throw error;
+
+  if (input.preferredLanguage !== undefined && existing.user_id) {
+    const { error: langError } = await supabase
+      .from('profiles')
+      .update({
+        preferred_language: input.preferredLanguage,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('organization_id', user.organizationId)
+      .eq('id', existing.user_id);
+    if (langError) throw langError;
+  }
+
   return data;
 };
 
@@ -87,6 +100,7 @@ const createAgent = async (user, input) => {
       phone: input.phone,
       role: 'Agent',
       temporaryPassword: input.temporaryPassword,
+      preferredLanguage: input.preferredLanguage,
     });
   }
 
@@ -145,6 +159,19 @@ const updateAgent = async (user, id, input) => {
     .single();
 
   if (error) throw error;
+
+  if (input.preferredLanguage !== undefined && existing.user_id) {
+    const { error: langError } = await supabase
+      .from('profiles')
+      .update({
+        preferred_language: input.preferredLanguage,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('organization_id', user.organizationId)
+      .eq('id', existing.user_id);
+    if (langError) throw langError;
+  }
+
   return data;
 };
 
@@ -168,6 +195,19 @@ const updateAgentStatus = async (user, id, status) => {
     .maybeSingle();
 
   if (error) throw error;
+
+  if (input.preferredLanguage !== undefined && existing.user_id) {
+    const { error: langError } = await supabase
+      .from('profiles')
+      .update({
+        preferred_language: input.preferredLanguage,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('organization_id', user.organizationId)
+      .eq('id', existing.user_id);
+    if (langError) throw langError;
+  }
+
   return data;
 };
 

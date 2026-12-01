@@ -7,6 +7,7 @@ const {
   createProfile,
   updateProfile,
   deleteProfile,
+  updateMyLanguage,
 } = require('../controllers/profileController');
 const { validateBody } = require('../middlewares/validate');
 const {
@@ -20,6 +21,7 @@ router.use(requireAuth);
 // /profiles/me — any authenticated user
 router.get('/current', getCurrentProfile);
 router.get('/me', getCurrentProfile);
+router.patch('/me/language', updateMyLanguage);
 
 router.route('/')
   .get(requireRole('Admin', 'Manager'), getProfiles)
