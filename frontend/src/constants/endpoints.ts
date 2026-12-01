@@ -43,6 +43,9 @@ export const API_ENDPOINTS = {
     ORGANIZATIONS: '/platform/organizations',
     ORGANIZATION_BY_ID: (id: string) => `/platform/organizations/${id}`,
   },
+  AI: {
+    CHAT: '/ai/chat',
+  },
   NOTIFICATIONS: {
     BASE: '/notifications',
     VAPID_PUBLIC_KEY: '/notifications/vapid-public-key',

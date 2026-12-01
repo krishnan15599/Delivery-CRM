@@ -13,6 +13,7 @@ const chatRoutes = require('./chatRoutes');
 const trackingChatRoutes = require('./trackingChatRoutes');
 const merchantRoutes = require('./merchantRoutes');
 const integrationRoutes = require('./integrationRoutes');
+const aiRoutes = require('./aiRoutes');
 const integrationController = require('../controllers/integrationController');
 const { validateBody } = require('../middlewares/validate');
 const { validateIntegrationOrder } = require('../validators/integrationValidator');
@@ -36,6 +37,9 @@ router.post('/demo-shop/orders', ensureDb, validateBody(validateIntegrationOrder
 
 // Platform owner (SuperAdmin): create / list / suspend businesses
 router.use('/platform', requireAuth, ensureDb, platformRoutes);
+
+// Role-aware AI Assistant (currently enabled for SuperAdmin; supports all roles later)
+router.use('/ai', requireAuth, ensureDb, aiRoutes);
 
 // Business data: only users who belong to a business; every query is scoped to it
 const businessOnly = [requireAuth, requireOrgUser, ensureDb];

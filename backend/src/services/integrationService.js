@@ -195,12 +195,12 @@ const resolveDemoMerchant = async (storeCode) => {
     }
   }
 
-  // 3. Fallback: newest active merchant
+  // 3. Fallback: most recently selected/updated active merchant
   const { data: merchants } = await supabase
     .from('merchants')
     .select('*')
     .eq('status', 'Active')
-    .order('created_at', { ascending: false })
+    .order('updated_at', { ascending: false })
     .limit(1);
 
   if (merchants && merchants.length > 0) {
@@ -254,8 +254,89 @@ const createDemoShopOrder = async (input, storeCode) => {
   return createOrderFromMerchant(integration, input);
 };
 
+/**
+ * Switch the default business that receives Demo Shop orders (by business name, code, or admin email).
+ */
+const setDemoShopBusiness = async ({ businessName, businessCode, adminEmail } = {}) => {
+  let org = null;
+
+  if (businessCode && String(businessCode).trim()) {
+    const code = String(businessCode).trim().toUpperCase();
+    const { data, error } = await supabase
+      .from('organizations')
+      .select('id, name, code, status')
+      .ilike('code', code)
+      .maybeSingle();
+    if (error) throw error;
+    org = data;
+  } else if (businessName && String(businessName).trim()) {
+    const name = String(businessName).trim();
+    const { data, error } = await supabase
+      .from('organizations')
+      .select('id, name, code, status')
+      .ilike('name', `%${name}%`)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    org = data;
+  } else if (adminEmail && String(adminEmail).trim()) {
+    const email = String(adminEmail).trim().toLowerCase();
+    const { data: profile, error: pErr } = await supabase
+      .from('profiles')
+      .select('organization_id')
+      .ilike('email', email)
+      .maybeSingle();
+    if (pErr) throw pErr;
+
+    if (profile?.organization_id) {
+      const { data, error } = await supabase
+        .from('organizations')
+        .select('id, name, code, status')
+        .eq('id', profile.organization_id)
+        .maybeSingle();
+      if (error) throw error;
+      org = data;
+    }
+  } else {
+    throw httpError(400, 'Provide a businessName, businessCode, or adminEmail.');
+  }
+
+  if (!org) {
+    throw httpError(404, 'Matching business was not found.');
+  }
+  if (org.status !== 'Active') {
+    throw httpError(400, `Business '${org.name}' is currently ${org.status}. Activate it first.`);
+  }
+
+  const { data: existingMerchants, error: mErr } = await supabase
+    .from('merchants')
+    .select('*')
+    .eq('organization_id', org.id)
+    .eq('status', 'Active')
+    .order('created_at', { ascending: true })
+    .limit(1);
+  if (mErr) throw mErr;
+
+  if (existingMerchants && existingMerchants.length > 0) {
+    const targetMerchant = existingMerchants[0];
+    const { data: updatedMerchant, error: uErr } = await supabase
+      .from('merchants')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('id', targetMerchant.id)
+      .select('*')
+      .single();
+    if (uErr) throw uErr;
+    return { organization: org, merchant: updatedMerchant };
+  }
+
+  const provisioned = await provisionDemoMerchantForOrg(org.id, `${org.name} Store`);
+  return { organization: org, merchant: provisioned.merchant };
+};
+
 module.exports = {
   createOrderFromMerchant,
   getOrderByTrackingNumber,
   createDemoShopOrder,
+  setDemoShopBusiness,
 };

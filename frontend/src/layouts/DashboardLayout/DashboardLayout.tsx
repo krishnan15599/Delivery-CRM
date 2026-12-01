@@ -2,10 +2,17 @@ import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from './Header';
 import Sidebar from './Sidebar';
+import { useAuth } from '../../context/AuthContext';
+import type { UserRole } from '../../types/auth';
+import AiAssistant from '../../components/common/AiAssistant';
+
+// Add more roles here when rolling out AI Assistant to other logins
+const AI_ASSISTANT_ENABLED_ROLES: UserRole[] = ['SuperAdmin', 'Admin', 'Manager', 'Agent'];
 
 const DashboardLayout = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const location = useLocation();
+  const { role } = useAuth();
   const isFullBleedPage = location.pathname.startsWith('/chat');
 
   return (
@@ -44,6 +51,8 @@ const DashboardLayout = () => {
           )}
         </main>
       </div>
+
+      {role && AI_ASSISTANT_ENABLED_ROLES.includes(role) && <AiAssistant key={role} role={role} />}
     </div>
   );
 };
