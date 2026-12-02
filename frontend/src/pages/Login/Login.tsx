@@ -3,7 +3,8 @@ import { Mail, Lock, EyeOff, Eye, ArrowRight, Check, Download } from "lucide-rea
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { usePwaInstall } from "../../context/PwaInstallContext";
-import { useToast } from "../../components/common";
+import { useToast, Modal, Button, Input, FormField } from "../../components/common";
+import { authService } from "../../services/authService";
 import type { UserRole } from "../../types/auth";
 
 export const Login: React.FC = () => {
@@ -20,6 +21,28 @@ export const Login: React.FC = () => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [sendingReset, setSendingReset] = useState(false);
+
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forgotEmail.trim()) {
+      toast.error("Please enter your email address");
+      return;
+    }
+    try {
+      setSendingReset(true);
+      const message = await authService.forgotPassword(forgotEmail);
+      toast.success(message);
+      setIsForgotOpen(false);
+      setForgotEmail("");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not send password reset link.");
+    } finally {
+      setSendingReset(false);
+    }
+  };
 
   // If user is already authenticated, redirect to appropriate workspace
   useEffect(() => {
@@ -250,12 +273,16 @@ export const Login: React.FC = () => {
                   <label className="block text-xs font-bold text-slate-800">
                     Password
                   </label>
-                  <a
-                    href="mailto:admin@deliverycrm.in?subject=Password%20Reset%20Request"
-                    className="text-xs font-semibold text-[#1d68f2] hover:text-blue-700 transition-colors"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotEmail(formData.email);
+                      setIsForgotOpen(true);
+                    }}
+                    className="text-xs font-semibold text-[#1d68f2] hover:text-blue-700 transition-colors cursor-pointer"
                   >
                     Forgot password?
-                  </a>
+                  </button>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -344,6 +371,42 @@ export const Login: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Forgot Password Modal */}
+      <Modal
+        isOpen={isForgotOpen}
+        onClose={() => setIsForgotOpen(false)}
+        title="Reset your password"
+        description="Enter your account email and we will send you a password reset link."
+        footer={
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setIsForgotOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              isLoading={sendingReset}
+              onClick={handleForgotSubmit}
+            >
+              Send Reset Link
+            </Button>
+          </div>
+        }
+      >
+        <form onSubmit={handleForgotSubmit} className="space-y-4">
+          <FormField label="Email Address" required>
+            <Input
+              type="email"
+              value={forgotEmail}
+              onChange={(e) => setForgotEmail(e.target.value)}
+              placeholder="you@company.com"
+              required
+            />
+          </FormField>
+        </form>
+      </Modal>
     </div>
   );
 };

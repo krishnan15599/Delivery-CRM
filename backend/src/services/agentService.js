@@ -67,18 +67,6 @@ const getAgentById = async (user, id) => {
   const { data, error } = await query.eq('id', id).maybeSingle();
   if (error) throw error;
 
-  if (input.preferredLanguage !== undefined && existing.user_id) {
-    const { error: langError } = await supabase
-      .from('profiles')
-      .update({
-        preferred_language: input.preferredLanguage,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('organization_id', user.organizationId)
-      .eq('id', existing.user_id);
-    if (langError) throw langError;
-  }
-
   return data;
 };
 
@@ -150,6 +138,44 @@ const updateAgent = async (user, id, input) => {
   if (input.rating !== undefined) updatePayload.rating = input.rating;
   if (input.avatarUrl !== undefined) updatePayload.avatar_url = input.avatarUrl;
 
+  const oldEmail = (existing.email || '').toLowerCase().trim();
+  const newEmail = input.email ? input.email.toLowerCase().trim() : null;
+  const emailChanges = Boolean(newEmail) && newEmail !== oldEmail;
+
+  let linkedProfile = null;
+  if (existing.user_id) {
+    const { data: prof, error: profErr } = await supabase
+      .from('profiles')
+      .select('id, email, auth_user_id')
+      .eq('organization_id', user.organizationId)
+      .eq('id', existing.user_id)
+      .maybeSingle();
+    if (profErr) throw profErr;
+    linkedProfile = prof;
+
+    if (emailChanges) {
+      const taken = await profileService.getProfileByEmail(newEmail);
+      if (taken && taken.id !== existing.user_id) {
+        throw httpError(409, `A user with email '${newEmail}' already exists.`);
+      }
+    }
+
+    const authUpdates = {};
+    if (emailChanges) {
+      authUpdates.email = newEmail;
+      authUpdates.email_confirm = true;
+    }
+    if (input.password) {
+      authUpdates.password = input.password;
+    }
+    if (Object.keys(authUpdates).length > 0 && linkedProfile?.auth_user_id) {
+      const { error: authErr } = await supabase.auth.admin.updateUserById(linkedProfile.auth_user_id, authUpdates);
+      if (authErr) {
+        throw httpError(authErr.status || 400, authErr.message || 'Failed to update agent login credentials.');
+      }
+    }
+  }
+
   const { data, error } = await supabase
     .from('agents')
     .update(updatePayload)
@@ -160,16 +186,22 @@ const updateAgent = async (user, id, input) => {
 
   if (error) throw error;
 
-  if (input.preferredLanguage !== undefined && existing.user_id) {
-    const { error: langError } = await supabase
-      .from('profiles')
-      .update({
-        preferred_language: input.preferredLanguage,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('organization_id', user.organizationId)
-      .eq('id', existing.user_id);
-    if (langError) throw langError;
+  if (existing.user_id) {
+    const profileSync = {};
+    if (input.name !== undefined) profileSync.name = input.name;
+    if (input.phone !== undefined) profileSync.phone = input.phone;
+    if (newEmail) profileSync.email = newEmail;
+    if (input.preferredLanguage !== undefined) profileSync.preferred_language = input.preferredLanguage;
+
+    if (Object.keys(profileSync).length > 0) {
+      profileSync.updated_at = new Date().toISOString();
+      const { error: profileSyncErr } = await supabase
+        .from('profiles')
+        .update(profileSync)
+        .eq('organization_id', user.organizationId)
+        .eq('id', existing.user_id);
+      if (profileSyncErr) throw profileSyncErr;
+    }
   }
 
   return data;
@@ -195,18 +227,6 @@ const updateAgentStatus = async (user, id, status) => {
     .maybeSingle();
 
   if (error) throw error;
-
-  if (input.preferredLanguage !== undefined && existing.user_id) {
-    const { error: langError } = await supabase
-      .from('profiles')
-      .update({
-        preferred_language: input.preferredLanguage,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('organization_id', user.organizationId)
-      .eq('id', existing.user_id);
-    if (langError) throw langError;
-  }
 
   return data;
 };

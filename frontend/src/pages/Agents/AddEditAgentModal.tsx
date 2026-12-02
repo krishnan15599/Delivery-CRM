@@ -45,6 +45,7 @@ export const AddEditAgentModal: React.FC<AddEditAgentModalProps> = ({
         name: agentToEdit.name,
         phone: agentToEdit.phone,
         email: agentToEdit.email,
+        password: '',
         vehicleType: agentToEdit.vehicleType,
         vehicleNumber: agentToEdit.vehicleNumber,
         hubLocation: agentToEdit.hubLocation,
@@ -56,6 +57,7 @@ export const AddEditAgentModal: React.FC<AddEditAgentModalProps> = ({
         name: '',
         phone: '',
         email: '',
+        temporaryPassword: '',
         vehicleType: 'Bike',
         vehicleNumber: '',
         hubLocation: 'Indiranagar Hub',
@@ -63,6 +65,7 @@ export const AddEditAgentModal: React.FC<AddEditAgentModalProps> = ({
         preferredLanguage: '',
       });
     }
+    setShowPassword(false);
     setErrors({});
   }, [agentToEdit, isOpen]);
 
@@ -76,6 +79,9 @@ export const AddEditAgentModal: React.FC<AddEditAgentModalProps> = ({
       if (!formData.temporaryPassword || formData.temporaryPassword.length < 8) {
         errs.temporaryPassword = 'Temporary password is required (minimum 8 characters)';
       }
+    }
+    if (agentToEdit && formData.password && formData.password.length < 8) {
+      errs.password = 'New password must be at least 8 characters';
     }
     if (!formData.vehicleNumber.trim()) errs.vehicleNumber = 'Vehicle plate number is required';
     if (!formData.hubLocation.trim()) errs.hubLocation = 'Assigned hub location is required';
@@ -153,7 +159,7 @@ export const AddEditAgentModal: React.FC<AddEditAgentModalProps> = ({
           />
         </FormField>
 
-        {!agentToEdit && (
+        {!agentToEdit ? (
           <FormField
             label="Temporary Password"
             required={Boolean(formData.email.trim())}
@@ -166,6 +172,30 @@ export const AddEditAgentModal: React.FC<AddEditAgentModalProps> = ({
                 value={formData.temporaryPassword || ''}
                 error={Boolean(errors.temporaryPassword)}
                 onChange={(e) => setFormData({ ...formData, temporaryPassword: e.target.value })}
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </FormField>
+        ) : (
+          <FormField
+            label="New Password (leave blank to keep current)"
+            error={errors.password}
+          >
+            <div className="relative">
+              <Input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Minimum 8 characters"
+                value={formData.password || ''}
+                error={Boolean(errors.password)}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 className="pr-10"
               />
               <button

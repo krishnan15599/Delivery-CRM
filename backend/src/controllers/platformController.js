@@ -24,8 +24,17 @@ const setOrganizationStatus = async (req, res) => {
   return sendSuccess(res, 200, `Business is now ${organization.status}`, organization);
 };
 
+const updateOrganizationAdminPassword = async (req, res) => {
+  const result = await platformService.updateOrganizationAdminPassword(req.params.id, req.body.password);
+  if (!result) {
+    return sendError(res, 404, `Business with ID '${req.params.id}' not found`);
+  }
+  return sendSuccess(res, 200, `Password updated for Admin ${result.adminEmail}`, result);
+};
+
 module.exports = {
   listOrganizations,
   createOrganization,
   setOrganizationStatus,
+  updateOrganizationAdminPassword,
 };

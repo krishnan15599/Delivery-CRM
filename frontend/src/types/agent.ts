@@ -52,6 +52,7 @@ export interface CreateAgentInput {
   phone: string;
   email: string;
   temporaryPassword?: string;
+  password?: string;
   vehicleType: VehicleType;
   vehicleNumber: string;
   hubLocation: string;

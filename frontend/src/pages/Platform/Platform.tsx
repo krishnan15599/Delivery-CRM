@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Building2, Plus, Eye, EyeOff, RefreshCw, PauseCircle, PlayCircle } from 'lucide-react';
+import { Building2, Plus, Eye, EyeOff, RefreshCw, PauseCircle, PlayCircle, KeyRound } from 'lucide-react';
 import {
   PageHeader,
   Button,
@@ -51,6 +51,11 @@ export const Platform: React.FC = () => {
 
   const [statusTarget, setStatusTarget] = useState<PlatformOrganization | null>(null);
   const [changingStatus, setChangingStatus] = useState(false);
+
+  const [passwordTarget, setPasswordTarget] = useState<PlatformOrganization | null>(null);
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
 
   const loadOrgs = useCallback(async () => {
     setLoading(true);
@@ -128,6 +133,31 @@ export const Platform: React.FC = () => {
       toast.error(apiErrorMessage(err, 'Could not change the business status.'));
     } finally {
       setChangingStatus(false);
+    }
+  };
+
+  const openPasswordModal = (org: PlatformOrganization) => {
+    setPasswordTarget(org);
+    setNewAdminPassword('');
+    setShowAdminPassword(false);
+  };
+
+  const handleUpdateAdminPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordTarget) return;
+    if (newAdminPassword.length < 8) {
+      toast.error('Password must be at least 8 characters long.');
+      return;
+    }
+    try {
+      setUpdatingPassword(true);
+      const { message } = await platformService.updateAdminPassword(passwordTarget.id, newAdminPassword);
+      toast.success(message);
+      setPasswordTarget(null);
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'Could not update Admin password.'));
+    } finally {
+      setUpdatingPassword(false);
     }
   };
 
@@ -218,16 +248,28 @@ export const Platform: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 text-slate-500">{formatDate(org.created_at)}</td>
                     <td className="px-4 py-3 text-right">
-                      <Button
-                        variant={org.status === 'Active' ? 'outline' : 'success'}
-                        size="xs"
-                        leftIcon={
-                          org.status === 'Active' ? <PauseCircle className="w-3.5 h-3.5" /> : <PlayCircle className="w-3.5 h-3.5" />
-                        }
-                        onClick={() => setStatusTarget(org)}
-                      >
-                        {org.status === 'Active' ? 'Suspend' : 'Activate'}
-                      </Button>
+                      <div className="inline-flex items-center gap-2">
+                        {org.primaryAdmin && (
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            leftIcon={<KeyRound className="w-3.5 h-3.5" />}
+                            onClick={() => openPasswordModal(org)}
+                          >
+                            Edit Password
+                          </Button>
+                        )}
+                        <Button
+                          variant={org.status === 'Active' ? 'outline' : 'success'}
+                          size="xs"
+                          leftIcon={
+                            org.status === 'Active' ? <PauseCircle className="w-3.5 h-3.5" /> : <PlayCircle className="w-3.5 h-3.5" />
+                          }
+                          onClick={() => setStatusTarget(org)}
+                        >
+                          {org.status === 'Active' ? 'Suspend' : 'Activate'}
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -335,6 +377,58 @@ export const Platform: React.FC = () => {
               </FormField>
             </div>
           </div>
+        </form>
+      </Modal>
+
+      {/* Edit Admin Password */}
+      <Modal
+        isOpen={Boolean(passwordTarget)}
+        onClose={() => setPasswordTarget(null)}
+        title={`Edit Admin Password — ${passwordTarget?.name || ''}`}
+        description={
+          passwordTarget?.primaryAdmin
+            ? `Set a new login password for ${passwordTarget.primaryAdmin.name} (${passwordTarget.primaryAdmin.email}).`
+            : 'Set a new login password for this business Admin.'
+        }
+        footer={
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPasswordTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              isLoading={updatingPassword}
+              onClick={handleUpdateAdminPassword}
+            >
+              Update Password
+            </Button>
+          </div>
+        }
+      >
+        <form onSubmit={handleUpdateAdminPassword} className="space-y-4">
+          <FormField label="New Password" required>
+            <div className="relative">
+              <Input
+                type={showAdminPassword ? 'text' : 'password'}
+                value={newAdminPassword}
+                onChange={(e) => setNewAdminPassword(e.target.value)}
+                placeholder="Minimum 8 characters"
+                minLength={8}
+                required
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowAdminPassword(!showAdminPassword)}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
+              >
+                {showAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </FormField>
         </form>
       </Modal>
 

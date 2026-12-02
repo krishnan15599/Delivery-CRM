@@ -20,6 +20,7 @@ const Settings = lazy(() => import('./pages/Settings/Settings'));
 const Merchants = lazy(() => import('./pages/Merchants/Merchants'));
 const HubScan = lazy(() => import('./pages/HubScan/HubScan'));
 const Login = lazy(() => import('./pages/Login/Login'));
+const ResetPassword = lazy(() => import('./pages/Login/ResetPassword'));
 const CustomerTracking = lazy(() => import('./pages/Track/CustomerTracking'));
 const DemoShop = lazy(() => import('./pages/DemoShop/DemoShop'));
 const Platform = lazy(() => import('./pages/Platform/Platform'));
@@ -83,6 +84,7 @@ function App() {
                     <Routes>
                       {/* Public Auth, Customer Tracking & Demo Shop Routes */}
                       <Route path="/login" element={<Login />} />
+                      <Route path="/reset-password" element={<ResetPassword />} />
                       <Route path="/track/:trackingToken" element={<CustomerTracking />} />
                       <Route path="/demo-shop" element={<DemoShop />} />
 

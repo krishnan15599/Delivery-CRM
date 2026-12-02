@@ -69,8 +69,18 @@ const validateUpdateOrganization = (body = {}) => {
   return { value };
 };
 
+/** PATCH /api/platform/organizations/:id/admin-password { password } */
+const validateUpdateAdminPassword = (body = {}) => {
+  const password = body.password !== undefined ? String(body.password) : '';
+  if (password.length < 8) {
+    return { error: { message: 'New password must be at least 8 characters long.' } };
+  }
+  return { value: { password } };
+};
+
 module.exports = {
   validateCreateOrganization,
   validateOrganizationStatus,
   validateUpdateOrganization,
+  validateUpdateAdminPassword,
 };

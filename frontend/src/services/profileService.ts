@@ -8,8 +8,10 @@ export interface ProfileInput {
   email?: string;
   phone?: string;
   role?: UserRole;
+  status?: 'Active' | 'Inactive';
   avatarUrl?: string;
   temporaryPassword?: string;
+  password?: string;
   vehicleType?: string;
   hubLocation?: string;
 }
@@ -138,7 +140,10 @@ export const profileService = {
     try {
       const response = await api.put<ApiResponse<User>>(API_ENDPOINTS.PROFILES.BY_ID(id), input);
       return response.data.data;
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.response) {
+        throw error;
+      }
       console.warn('Backend API unavailable, updating profile locally:', error);
       const list = getStoredProfiles();
       const idx = list.findIndex((p) => p.id === id);

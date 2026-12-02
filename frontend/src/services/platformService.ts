@@ -49,6 +49,14 @@ export const platformService = {
   async setStatus(id: string, status: OrganizationStatus): Promise<void> {
     await api.patch(API_ENDPOINTS.PLATFORM.ORGANIZATION_BY_ID(id), { status });
   },
+
+  async updateAdminPassword(id: string, password: string): Promise<{ message: string }> {
+    const { data } = await api.patch<ApiEnvelope<unknown>>(
+      API_ENDPOINTS.PLATFORM.ORGANIZATION_ADMIN_PASSWORD(id),
+      { password }
+    );
+    return { message: data.message || 'Admin password updated' };
+  },
 };
 
 /** Pull the backend's error message out of an axios error. */

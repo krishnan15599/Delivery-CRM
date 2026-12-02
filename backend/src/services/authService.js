@@ -1,8 +1,14 @@
-const { createAuthClient, isDbConfigured } = require('../config/supabase');
+const { supabase, createAuthClient, isDbConfigured } = require('../config/supabase');
 const { signJWT } = require('../middlewares/auth');
 const { loadUserContext, getProfileForContext } = require('./userContextService');
 
 const TOKEN_TTL_SECONDS = 24 * 60 * 60;
+
+const isNetworkError = (msg = '') =>
+  msg.includes('fetch failed') ||
+  msg.includes('ENOTFOUND') ||
+  msg.includes('ECONNREFUSED') ||
+  msg.includes('network');
 
 const login = async ({ email, password }) => {
   const lowerEmail = email ? email.toLowerCase().trim() : '';
@@ -93,6 +99,97 @@ const login = async ({ email, password }) => {
   }
 };
 
+const forgotPassword = async ({ email, redirectTo }) => {
+  if (!isDbConfigured()) {
+    const err = new Error('Database service is temporarily unreachable. Please try again later.');
+    err.status = 503;
+    throw err;
+  }
+
+  const authClient = createAuthClient();
+  if (!authClient) {
+    const err = new Error('Database service is temporarily unreachable. Please try again later.');
+    err.status = 503;
+    throw err;
+  }
+
+  try {
+    const options = redirectTo ? { redirectTo } : undefined;
+    const { error } = await authClient.auth.resetPasswordForEmail(email.toLowerCase().trim(), options);
+    if (error && isNetworkError(error.message)) {
+      const err = new Error('Database service is temporarily unreachable. Please try again later.');
+      err.status = 503;
+      throw err;
+    }
+    if (error) {
+      console.warn('[auth] resetPasswordForEmail notice:', error.message);
+    }
+    return {
+      message: 'If an account exists for that email, a password reset link has been sent.',
+    };
+  } catch (err) {
+    if (err.status) throw err;
+    if (isNetworkError(err.message)) {
+      const connErr = new Error('Database service is temporarily unreachable. Please try again later.');
+      connErr.status = 503;
+      throw connErr;
+    }
+    throw err;
+  }
+};
+
+const resetPassword = async ({ accessToken, password }) => {
+  if (!isDbConfigured() || !supabase) {
+    const err = new Error('Database service is temporarily unreachable. Please try again later.');
+    err.status = 503;
+    throw err;
+  }
+
+  const authClient = createAuthClient();
+  if (!authClient) {
+    const err = new Error('Database service is temporarily unreachable. Please try again later.');
+    err.status = 503;
+    throw err;
+  }
+
+  try {
+    const { data: userData, error: userError } = await authClient.auth.getUser(accessToken);
+    if (userError && isNetworkError(userError.message)) {
+      const err = new Error('Database service is temporarily unreachable. Please try again later.');
+      err.status = 503;
+      throw err;
+    }
+    if (userError || !userData?.user) {
+      const err = new Error('Reset link is invalid or has expired. Please request a new one.');
+      err.status = 400;
+      throw err;
+    }
+
+    const { error: updateError } = await supabase.auth.admin.updateUserById(userData.user.id, {
+      password,
+    });
+    if (updateError) {
+      const err = new Error(updateError.message || 'Could not reset password.');
+      err.status = updateError.status || 400;
+      throw err;
+    }
+
+    return {
+      message: 'Password has been reset successfully. You can now sign in with your new password.',
+    };
+  } catch (err) {
+    if (err.status) throw err;
+    if (isNetworkError(err.message)) {
+      const connErr = new Error('Database service is temporarily unreachable. Please try again later.');
+      connErr.status = 503;
+      throw connErr;
+    }
+    throw err;
+  }
+};
+
 module.exports = {
   login,
+  forgotPassword,
+  resetPassword,
 };

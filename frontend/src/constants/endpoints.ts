@@ -4,6 +4,8 @@
 export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: '/auth/login',
+    FORGOT_PASSWORD: '/auth/forgot-password',
+    RESET_PASSWORD: '/auth/reset-password',
     ME: '/auth/me',
   },
   CUSTOMERS: {
@@ -43,6 +45,7 @@ export const API_ENDPOINTS = {
   PLATFORM: {
     ORGANIZATIONS: '/platform/organizations',
     ORGANIZATION_BY_ID: (id: string) => `/platform/organizations/${id}`,
+    ORGANIZATION_ADMIN_PASSWORD: (id: string) => `/platform/organizations/${id}/admin-password`,
   },
   AI: {
     CHAT: '/ai/chat',

@@ -111,4 +111,32 @@ export const authService = {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
   },
+
+  async forgotPassword(email: string): Promise<string> {
+    const cleanEmail = email.trim().toLowerCase();
+    const redirectTo = `${window.location.origin}/reset-password`;
+    try {
+      const { data } = await api.post<{ success: boolean; message?: string }>(
+        API_ENDPOINTS.AUTH.FORGOT_PASSWORD,
+        { email: cleanEmail, redirectTo },
+        { timeout: 70000 }
+      );
+      return data?.message || 'If an account exists for that email, a password reset link has been sent.';
+    } catch (err: any) {
+      throw new Error(err?.response?.data?.message || 'Could not send reset link. Please try again.');
+    }
+  },
+
+  async resetPassword(accessToken: string, password: string): Promise<string> {
+    try {
+      const { data } = await api.post<{ success: boolean; message?: string }>(
+        API_ENDPOINTS.AUTH.RESET_PASSWORD,
+        { accessToken, password },
+        { timeout: 70000 }
+      );
+      return data?.message || 'Password has been reset successfully.';
+    } catch (err: any) {
+      throw new Error(err?.response?.data?.message || 'Could not reset password. Please request a new link.');
+    }
+  },
 };

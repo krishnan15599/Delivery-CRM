@@ -109,8 +109,49 @@ const setOrganizationStatus = async (id, status) => {
   return data;
 };
 
+/** Reset the primary Admin's password for a business (SuperAdmin only). */
+const updateOrganizationAdminPassword = async (organizationId, password) => {
+  const { data: org, error: orgErr } = await supabase
+    .from('organizations')
+    .select('id, name')
+    .eq('id', organizationId)
+    .maybeSingle();
+  if (orgErr) throw orgErr;
+  if (!org) return null;
+
+  const { data: adminProfile, error: adminErr } = await supabase
+    .from('profiles')
+    .select('id, name, email, auth_user_id')
+    .eq('organization_id', organizationId)
+    .eq('role', 'Admin')
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (adminErr) throw adminErr;
+  if (!adminProfile) {
+    throw httpError(404, `No Admin account found for '${org.name}'.`);
+  }
+  if (!adminProfile.auth_user_id) {
+    throw httpError(400, `Admin '${adminProfile.email}' does not have a linked login.`);
+  }
+
+  const { error: authErr } = await supabase.auth.admin.updateUserById(adminProfile.auth_user_id, {
+    password,
+  });
+  if (authErr) {
+    throw httpError(authErr.status || 400, authErr.message || 'Failed to update Admin password.');
+  }
+
+  return {
+    organizationId: org.id,
+    organizationName: org.name,
+    adminEmail: adminProfile.email,
+  };
+};
+
 module.exports = {
   listOrganizations,
   createOrganization,
   setOrganizationStatus,
+  updateOrganizationAdminPassword,
 };

@@ -161,6 +161,15 @@ const validateUpdateAgent = (body = {}) => {
     }
   }
 
+  const rawPassword = body.password ?? body.newPassword ?? body.temporaryPassword;
+  if (rawPassword !== undefined && rawPassword !== null && String(rawPassword) !== '') {
+    const password = String(rawPassword);
+    if (password.length < 8) {
+      return { error: { message: 'Password must be at least 8 characters long.' } };
+    }
+    updates.password = password;
+  }
+
   return { value: updates };
 };
 

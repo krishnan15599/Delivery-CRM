@@ -6,6 +6,21 @@ const login = async (req, res) => {
   return sendSuccess(res, 200, 'Login successful', result);
 };
 
+const forgotPassword = async (req, res) => {
+  const origin = req.headers.origin || '';
+  const redirectTo = req.body.redirectTo || (origin ? `${origin}/reset-password` : undefined);
+  const result = await authService.forgotPassword({
+    email: req.body.email,
+    redirectTo,
+  });
+  return sendSuccess(res, 200, result.message, null);
+};
+
+const resetPassword = async (req, res) => {
+  const result = await authService.resetPassword(req.body);
+  return sendSuccess(res, 200, result.message, null);
+};
+
 const getMe = async (req, res) => {
   if (!req.user) {
     return sendError(res, 401, 'Not authenticated');
@@ -15,6 +30,8 @@ const getMe = async (req, res) => {
 
 module.exports = {
   login,
+  forgotPassword,
+  resetPassword,
   getMe,
 };
 

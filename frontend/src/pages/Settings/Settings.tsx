@@ -7,6 +7,7 @@ import {
   Save,
   CheckCircle2,
   Plus,
+  Edit2,
   Trash2,
   ShieldCheck,
   UserCheck,
@@ -76,6 +77,19 @@ export const Settings: React.FC = () => {
   });
   const [showStaffPassword, setShowStaffPassword] = useState(false);
   const [isCreatingStaff, setIsCreatingStaff] = useState(false);
+
+  // Edit Staff Modal state
+  const [staffToEdit, setStaffToEdit] = useState<User | null>(null);
+  const [editStaffForm, setEditStaffForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    role: 'Manager' as UserRole,
+    status: 'Active' as 'Active' | 'Inactive',
+    password: '',
+  });
+  const [showEditStaffPassword, setShowEditStaffPassword] = useState(false);
+  const [isUpdatingStaff, setIsUpdatingStaff] = useState(false);
 
   // Delete Staff state
   const [staffToDelete, setStaffToDelete] = useState<User | null>(null);
@@ -221,6 +235,55 @@ export const Settings: React.FC = () => {
       toast.error(err?.response?.data?.message || err?.message || 'Failed to create staff account');
     } finally {
       setIsCreatingStaff(false);
+    }
+  };
+
+  const openEditStaffModal = (user: User) => {
+    setStaffToEdit(user);
+    setEditStaffForm({
+      name: user.name || '',
+      email: user.email || '',
+      phone: user.phone || '',
+      role: user.role,
+      status: (user.status === 'Inactive' ? 'Inactive' : 'Active'),
+      password: '',
+    });
+    setShowEditStaffPassword(false);
+  };
+
+  const handleUpdateStaffAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!staffToEdit) return;
+    if (!editStaffForm.name.trim()) {
+      toast.error('Please enter the staff member name');
+      return;
+    }
+    if (!editStaffForm.email.trim()) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+    if (editStaffForm.password && editStaffForm.password.length < 8) {
+      toast.error('New password must be at least 8 characters');
+      return;
+    }
+
+    try {
+      setIsUpdatingStaff(true);
+      await profileService.updateProfile(staffToEdit.id, {
+        name: editStaffForm.name.trim(),
+        email: editStaffForm.email.toLowerCase().trim(),
+        phone: editStaffForm.phone.trim(),
+        role: staffToEdit.role === 'Agent' || staffToEdit.id === currentUser?.id ? undefined : editStaffForm.role,
+        status: staffToEdit.id === currentUser?.id ? undefined : editStaffForm.status,
+        password: editStaffForm.password || undefined,
+      });
+      toast.success(`Updated "${editStaffForm.name.trim()}" successfully!`);
+      setStaffToEdit(null);
+      fetchProfiles();
+    } catch (err: any) {
+      toast.error(apiErrorMessage(err, 'Failed to update staff account'));
+    } finally {
+      setIsUpdatingStaff(false);
     }
   };
 
@@ -547,16 +610,26 @@ export const Settings: React.FC = () => {
                             <td className="px-4 py-3 text-slate-400 text-[11px]">Active in DB</td>
                             {activeUserRole === 'Admin' && (
                               <td className="px-4 py-3 text-right">
-                                {!isMainAdmin && (
+                                <div className="inline-flex items-center gap-1">
                                   <button
                                     type="button"
-                                    onClick={() => setStaffToDelete(p)}
-                                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                    title="Delete Account"
+                                    onClick={() => openEditStaffModal(p)}
+                                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                                    title="Edit Account"
                                   >
-                                    <Trash2 className="w-4 h-4" />
+                                    <Edit2 className="w-4 h-4" />
                                   </button>
-                                )}
+                                  {!isMainAdmin && p.id !== currentUser?.id && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setStaffToDelete(p)}
+                                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                      title="Delete Account"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  )}
+                                </div>
                               </td>
                             )}
                           </tr>
@@ -691,6 +764,112 @@ export const Settings: React.FC = () => {
               </FormField>
             </div>
           )}
+        </form>
+      </Modal>
+
+      {/* Edit Staff Member Modal */}
+      <Modal
+        isOpen={Boolean(staffToEdit)}
+        onClose={() => setStaffToEdit(null)}
+        title={`Edit Account: ${staffToEdit?.name || ''}`}
+        description="Update name, email, phone number, status, or reset login password."
+        footer={
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setStaffToEdit(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              isLoading={isUpdatingStaff}
+              leftIcon={<Save className="w-3.5 h-3.5" />}
+              onClick={handleUpdateStaffAccount}
+            >
+              Save Changes
+            </Button>
+          </div>
+        }
+      >
+        <form onSubmit={handleUpdateStaffAccount} className="space-y-4">
+          <FormField label="Full Name" required>
+            <Input
+              value={editStaffForm.name}
+              onChange={(e) => setEditStaffForm({ ...editStaffForm, name: e.target.value })}
+              placeholder="e.g. Sarah Jenkins"
+              required
+            />
+          </FormField>
+
+          <FormField label="Email Address (Login Username)" required>
+            <Input
+              type="email"
+              value={editStaffForm.email}
+              onChange={(e) => setEditStaffForm({ ...editStaffForm, email: e.target.value })}
+              placeholder="e.g. manager@deliverycrm.in"
+              required
+            />
+          </FormField>
+
+          <FormField label="Phone Number">
+            <Input
+              type="tel"
+              value={editStaffForm.phone}
+              onChange={(e) => setEditStaffForm({ ...editStaffForm, phone: e.target.value })}
+              placeholder="+91 98765 43210"
+            />
+          </FormField>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField label="Account Role">
+              <Select
+                value={editStaffForm.role}
+                disabled={staffToEdit?.role === 'Agent' || staffToEdit?.id === currentUser?.id}
+                onChange={(e) =>
+                  setEditStaffForm({ ...editStaffForm, role: e.target.value as UserRole })
+                }
+                options={[
+                  { label: 'Admin', value: 'Admin' },
+                  { label: 'Manager', value: 'Manager' },
+                  { label: 'Agent', value: 'Agent' },
+                ]}
+              />
+            </FormField>
+
+            <FormField label="Account Status">
+              <Select
+                value={editStaffForm.status}
+                disabled={staffToEdit?.id === currentUser?.id}
+                onChange={(e) =>
+                  setEditStaffForm({ ...editStaffForm, status: e.target.value as 'Active' | 'Inactive' })
+                }
+                options={[
+                  { label: 'Active', value: 'Active' },
+                  { label: 'Inactive', value: 'Inactive' },
+                ]}
+              />
+            </FormField>
+          </div>
+
+          <FormField label="New Password (leave blank to keep current)">
+            <div className="relative">
+              <Input
+                type={showEditStaffPassword ? 'text' : 'password'}
+                value={editStaffForm.password}
+                onChange={(e) => setEditStaffForm({ ...editStaffForm, password: e.target.value })}
+                placeholder="Minimum 8 characters"
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowEditStaffPassword(!showEditStaffPassword)}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                aria-label={showEditStaffPassword ? 'Hide password' : 'Show password'}
+              >
+                {showEditStaffPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </FormField>
         </form>
       </Modal>
 

@@ -352,15 +352,21 @@ const updateProfile = async (actor, id, input) => {
     if (taken && taken.id !== id) throw httpError(409, `A user with email '${newEmail}' already exists.`);
   }
 
-  // ── 2. Login email first (it is the step most likely to be refused) ──────
-  const canSyncLogin = emailChanges && Boolean(existing.auth_user_id);
+  // ── 2. Login email / password first (most likely to be refused) ─────────
+  const authUpdates = {};
+  if (emailChanges) {
+    authUpdates.email = newEmail;
+    authUpdates.email_confirm = true;
+  }
+  if (input.password) {
+    authUpdates.password = input.password;
+  }
+
+  const canSyncLogin = Object.keys(authUpdates).length > 0 && Boolean(existing.auth_user_id);
   if (canSyncLogin) {
-    const { error: authUpdateErr } = await supabase.auth.admin.updateUserById(existing.auth_user_id, {
-      email: newEmail,
-      email_confirm: true,
-    });
+    const { error: authUpdateErr } = await supabase.auth.admin.updateUserById(existing.auth_user_id, authUpdates);
     if (authUpdateErr) {
-      throw httpError(authUpdateErr.status || 400, authUpdateErr.message || 'Failed to update the login email.');
+      throw httpError(authUpdateErr.status || 400, authUpdateErr.message || 'Failed to update the login credentials.');
     }
   }
 
@@ -381,7 +387,7 @@ const updateProfile = async (actor, id, input) => {
     .select()
     .single();
   if (error) {
-    if (canSyncLogin) {
+    if (emailChanges && existing.auth_user_id) {
       const { error: revertErr } = await supabase.auth.admin.updateUserById(existing.auth_user_id, {
         email: oldEmail,
         email_confirm: true,
@@ -391,6 +397,24 @@ const updateProfile = async (actor, id, input) => {
       }
     }
     throw error;
+  }
+
+  // ── 3b. Keep linked agents row in sync when updating an Agent profile ────
+  if (existing.role === ROLES.AGENT) {
+    const agentSync = {};
+    if (input.name !== undefined) agentSync.name = input.name;
+    if (newEmail) agentSync.email = newEmail;
+    if (input.phone !== undefined) agentSync.phone = input.phone;
+    if (input.status !== undefined) agentSync.status = input.status;
+    if (Object.keys(agentSync).length > 0) {
+      agentSync.updated_at = new Date().toISOString();
+      const { error: agentSyncErr } = await supabase
+        .from('agents')
+        .update(agentSync)
+        .eq('organization_id', actor.organizationId)
+        .eq('user_id', id);
+      if (agentSyncErr) throw agentSyncErr;
+    }
   }
 
   // ── 4. Teams (adds before it removes, see setManagerTeams) ───────────────
