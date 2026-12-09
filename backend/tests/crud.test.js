@@ -4,6 +4,10 @@ const { Socket } = require('net');
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-only-secret';
+// Provide placeholder Supabase config when running in CI without .env so ensureDb
+// lets in-process RBAC, validation, and /profiles/me tests execute.
+process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'https://test-placeholder.supabase.co';
+process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'test-placeholder-service-role-key';
 
 const app = require('../src/app');
 const { signJWT } = require('../src/middlewares/auth');
