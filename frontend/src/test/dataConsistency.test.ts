@@ -1,7 +1,20 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { deliveryService } from '../services/deliveryService';
 import { collectionService } from '../services/collectionService';
 import { mockStorage } from '../services/mockStorage';
+
+// Force immediate offline fallback to mockStorage without waiting on live Render API
+vi.mock('../services/api', () => {
+  const rejectOffline = () => Promise.reject(new Error('Mocked offline for unit test'));
+  const mockApi = {
+    get: rejectOffline,
+    post: rejectOffline,
+    put: rejectOffline,
+    patch: rejectOffline,
+    delete: rejectOffline,
+  };
+  return { api: mockApi, default: mockApi };
+});
 
 describe('Data Consistency & Business Rules', () => {
   beforeEach(() => {
