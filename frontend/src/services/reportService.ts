@@ -1,4 +1,9 @@
 import { mockStorage, delay } from './mockStorage';
+import { isGuestSession } from './authService';
+import { deliveryService } from './deliveryService';
+import { agentService } from './agentService';
+import { customerService } from './customerService';
+import { collectionService } from './collectionService';
 import type {
   DeliveryReportSummary,
   CollectionReportSummary,
@@ -10,8 +15,9 @@ import type {
 
 export const reportService = {
   async getDeliveryReport(_filter: ReportFilter = {}): Promise<DeliveryReportSummary> {
-    await delay(300);
-    const deliveries = mockStorage.getDeliveries();
+    const deliveries = isGuestSession()
+      ? (await delay(200), mockStorage.getDeliveries())
+      : (await deliveryService.getDeliveries({ pageSize: 100 })).data;
 
     let delivered = 0;
     let inTransit = 0;
@@ -46,25 +52,27 @@ export const reportService = {
       }
     });
 
-    const total = deliveries.length || 1;
-    const successRate = Math.round((delivered / total) * 100);
+    const total = deliveries.length;
+    const successRate = total > 0 ? Math.round((delivered / total) * 100) : 0;
 
-    const trends: TrendDataPoint[] = [
-      { date: 'Oct 01', total: 45, delivered: 40, failed: 2, inTransit: 3 },
-      { date: 'Oct 02', total: 62, delivered: 55, failed: 3, inTransit: 4 },
-      { date: 'Oct 03', total: 80, delivered: 72, failed: 4, inTransit: 4 },
-      { date: 'Oct 04', total: 95, delivered: 86, failed: 5, inTransit: 4 },
-      { date: 'Oct 05', total: 110, delivered: 98, failed: 6, inTransit: 6 },
-      { date: 'Oct 06', total: 135, delivered: 122, failed: 4, inTransit: 9 },
-      { date: 'Oct 07', total: 88, delivered: 68, failed: 3, inTransit: 17 },
-    ];
+    const trends: TrendDataPoint[] = isGuestSession()
+      ? [
+          { date: 'Oct 01', total: 45, delivered: 40, failed: 2, inTransit: 3 },
+          { date: 'Oct 02', total: 62, delivered: 55, failed: 3, inTransit: 4 },
+          { date: 'Oct 03', total: 80, delivered: 72, failed: 4, inTransit: 4 },
+          { date: 'Oct 04', total: 95, delivered: 86, failed: 5, inTransit: 4 },
+          { date: 'Oct 05', total: 110, delivered: 98, failed: 6, inTransit: 6 },
+          { date: 'Oct 06', total: 135, delivered: 122, failed: 4, inTransit: 9 },
+          { date: 'Oct 07', total: 88, delivered: 68, failed: 3, inTransit: 17 },
+        ]
+      : [];
 
     const statusBreakdown = [
-      { name: 'Delivered', value: delivered || 68, color: '#10b981' },
-      { name: 'In Transit', value: inTransit || 14, color: '#4f46e5' },
-      { name: 'Pending', value: pending || 10, color: '#f59e0b' },
-      { name: 'Failed', value: failed || 5, color: '#f43f5e' },
-      { name: 'Returned', value: returned || 3, color: '#64748b' },
+      { name: 'Delivered', value: delivered, color: '#10b981' },
+      { name: 'In Transit', value: inTransit, color: '#4f46e5' },
+      { name: 'Pending', value: pending, color: '#f59e0b' },
+      { name: 'Failed', value: failed, color: '#f43f5e' },
+      { name: 'Returned', value: returned, color: '#64748b' },
     ];
 
     return {
@@ -82,8 +90,9 @@ export const reportService = {
   },
 
   async getCollectionReport(_filter: ReportFilter = {}): Promise<CollectionReportSummary> {
-    await delay(250);
-    const collections = mockStorage.getCollections();
+    const collections = isGuestSession()
+      ? (await delay(200), mockStorage.getCollections())
+      : (await collectionService.getCollections({ pageSize: 100 })).data;
 
     let totalAmount = 0;
     let collectedAmount = 0;
@@ -119,8 +128,9 @@ export const reportService = {
   },
 
   async getAgentReports(_filter: ReportFilter = {}): Promise<AgentPerformanceRow[]> {
-    await delay(250);
-    const agents = mockStorage.getAgents();
+    const agents = isGuestSession()
+      ? (await delay(200), mockStorage.getAgents())
+      : (await agentService.getAgents({ pageSize: 100 })).data;
 
     return agents.map((a) => {
       const total = a.completedDeliveriesCount + a.failedDeliveriesCount || 1;
@@ -139,8 +149,9 @@ export const reportService = {
   },
 
   async getCustomerReports(_filter: ReportFilter = {}): Promise<CustomerReportRow[]> {
-    await delay(250);
-    const customers = mockStorage.getCustomers();
+    const customers = isGuestSession()
+      ? (await delay(200), mockStorage.getCustomers())
+      : await customerService.getAllCustomers();
 
     return customers.map((c) => ({
       customerId: c.id,

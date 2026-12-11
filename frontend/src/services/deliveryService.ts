@@ -1,4 +1,5 @@
 import { mockStorage, delay } from './mockStorage';
+import { isGuestSession } from './authService';
 import type {
   Delivery,
   BackendDelivery,
@@ -54,7 +55,7 @@ export const deliveryService = {
    * Fetch paginated and filtered deliveries
    */
   async getDeliveries(filter: DeliveryFilter = {}): Promise<PaginatedResponse<Delivery>> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.get<ApiResponse<BackendDelivery[]>>(
         API_ENDPOINTS.DELIVERIES.BASE,
         { params: filter }
@@ -71,10 +72,10 @@ export const deliveryService = {
           pageSize: pagination?.pageSize || filter.pageSize || list.length,
         },
       };
-    } catch (error) {
-      console.warn('Backend API unavailable, falling back to mock storage for getDeliveries:', error);
-      await delay(300);
-      let items = mockStorage.getDeliveries();
+    }
+
+    await delay(200);
+    let items = mockStorage.getDeliveries();
 
       if (filter.search) {
         const q = filter.search.toLowerCase().trim();
@@ -127,59 +128,56 @@ export const deliveryService = {
           pageSize,
         },
       };
-    }
   },
 
   /**
    * Fetch single delivery by ID
    */
   async getDeliveryById(id: string): Promise<Delivery | null> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.get<ApiResponse<BackendDelivery>>(
         API_ENDPOINTS.DELIVERIES.BY_ID(id)
       );
       return response.data.data ? mapBackendDelivery(response.data.data) : null;
-    } catch (error) {
-      console.warn(`Backend API unavailable, falling back to mock storage for getDeliveryById(${id}):`, error);
-      await delay(200);
-      const deliveries = mockStorage.getDeliveries();
-      const item = deliveries.find((d) => d.id === id || d.trackingNumber === id);
-      return item || null;
     }
+
+    await delay(150);
+    const deliveries = mockStorage.getDeliveries();
+    const item = deliveries.find((d) => d.id === id || d.trackingNumber === id);
+    return item || null;
   },
 
   /**
    * Fetch single delivery by tracking number
    */
   async getDeliveryByTracking(trackingNumber: string): Promise<Delivery | null> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.get<ApiResponse<BackendDelivery>>(
         API_ENDPOINTS.DELIVERIES.TRACKING(trackingNumber)
       );
       return response.data.data ? mapBackendDelivery(response.data.data) : null;
-    } catch (error) {
-      console.warn(`Backend API unavailable, falling back to mock storage for getDeliveryByTracking(${trackingNumber}):`, error);
-      await delay(200);
-      const deliveries = mockStorage.getDeliveries();
-      const item = deliveries.find((d) => d.trackingNumber === trackingNumber);
-      return item || null;
     }
+
+    await delay(150);
+    const deliveries = mockStorage.getDeliveries();
+    const item = deliveries.find((d) => d.trackingNumber === trackingNumber);
+    return item || null;
   },
 
   /**
    * Create new delivery
    */
   async createDelivery(input: CreateDeliveryInput): Promise<Delivery> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.post<ApiResponse<BackendDelivery>>(
         API_ENDPOINTS.DELIVERIES.BASE,
         input
       );
       return mapBackendDelivery(response.data.data);
-    } catch (error) {
-      console.warn('Backend API unavailable, falling back to mock storage for createDelivery:', error);
-      await delay(350);
-      const deliveries = mockStorage.getDeliveries();
+    }
+
+    await delay(200);
+    const deliveries = mockStorage.getDeliveries();
       const agents = mockStorage.getAgents();
 
       const newId = `DEL-${9000 + deliveries.length + 1}`;
@@ -277,23 +275,22 @@ export const deliveryService = {
       }
 
       return newDelivery;
-    }
   },
 
   /**
    * Update delivery metadata
    */
   async updateDelivery(id: string, input: UpdateDeliveryInput): Promise<Delivery> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.put<ApiResponse<BackendDelivery>>(
         API_ENDPOINTS.DELIVERIES.BY_ID(id),
         input
       );
       return mapBackendDelivery(response.data.data);
-    } catch (error) {
-      console.warn(`Backend API unavailable, falling back to mock storage for updateDelivery(${id}):`, error);
-      await delay(300);
-      const deliveries = mockStorage.getDeliveries();
+    }
+
+    await delay(200);
+    const deliveries = mockStorage.getDeliveries();
       const index = deliveries.findIndex((d) => d.id === id);
       if (index === -1) {
         throw new Error(`Delivery with ID ${id} not found`);
@@ -308,7 +305,6 @@ export const deliveryService = {
       deliveries[index] = updatedDelivery;
       mockStorage.setDeliveries(deliveries);
       return updatedDelivery;
-    }
   },
 
   /**
@@ -319,16 +315,16 @@ export const deliveryService = {
     status: DeliveryStatus,
     note?: string
   ): Promise<Delivery> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.patch<ApiResponse<BackendDelivery>>(
         API_ENDPOINTS.DELIVERIES.STATUS(id),
         { status, note }
       );
       return mapBackendDelivery(response.data.data);
-    } catch (error) {
-      console.warn(`Backend API unavailable, falling back to mock storage for updateDeliveryStatus(${id}):`, error);
-      await delay(300);
-      const deliveries = mockStorage.getDeliveries();
+    }
+
+    await delay(200);
+    const deliveries = mockStorage.getDeliveries();
       const index = deliveries.findIndex((d) => d.id === id);
       if (index === -1) {
         throw new Error(`Delivery with ID ${id} not found`);
@@ -414,7 +410,6 @@ export const deliveryService = {
       }
 
       return updatedDelivery;
-    }
   },
 
   /**
@@ -424,16 +419,16 @@ export const deliveryService = {
     deliveryIds: string[],
     agentId: string
   ): Promise<{ assignedCount: number; agentName?: string }> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.post<ApiResponse<{ assignedCount: number; agentName?: string }>>(
         API_ENDPOINTS.DELIVERIES.BULK_ASSIGN,
         { deliveryIds, agentId }
       );
       return response.data.data;
-    } catch (error) {
-      console.warn('Backend API unavailable, falling back to mock storage for bulkAssignDeliveries:', error);
-      await delay(350);
-      const deliveries = mockStorage.getDeliveries();
+    }
+
+    await delay(200);
+    const deliveries = mockStorage.getDeliveries();
       const agents = mockStorage.getAgents();
       const targetAgent = agents.find((a) => a.id === agentId);
 
@@ -478,27 +473,25 @@ export const deliveryService = {
       }
 
       return { assignedCount: count, agentName: targetAgent.name };
-    }
   },
 
   /**
    * Delete delivery
    */
   async deleteDelivery(id: string): Promise<boolean> {
-    try {
+    if (!isGuestSession()) {
       await api.delete(API_ENDPOINTS.DELIVERIES.BY_ID(id));
       window.dispatchEvent(new CustomEvent('notifications:refresh'));
       return true;
-    } catch (error) {
-      console.warn(`Backend API unavailable, falling back to mock storage for deleteDelivery(${id}):`, error);
-      await delay(300);
-      const deliveries = mockStorage.getDeliveries();
-      const filtered = deliveries.filter((d) => d.id !== id);
-      if (filtered.length === deliveries.length) {
-        return false;
-      }
-      mockStorage.setDeliveries(filtered);
-      return true;
     }
+
+    await delay(200);
+    const deliveries = mockStorage.getDeliveries();
+    const filtered = deliveries.filter((d) => d.id !== id);
+    if (filtered.length === deliveries.length) {
+      return false;
+    }
+    mockStorage.setDeliveries(filtered);
+    return true;
   },
 };

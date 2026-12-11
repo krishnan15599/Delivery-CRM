@@ -4,6 +4,15 @@ import {
   UserPlus,
   Plus,
   RefreshCw,
+  Wallet,
+  CheckCircle2,
+  Users,
+  TrendingUp,
+  Package,
+  Truck,
+  Clock,
+  ArrowUpRight,
+  Sparkles,
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -24,7 +33,7 @@ import type { Agent } from '../../types/agent';
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const toast = useToast();
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -224,27 +233,39 @@ export const Dashboard: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-[1280px] mx-auto">
-      {/* ── 1. Hello / Header Section (.hello) ── */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="space-y-4 max-w-[1280px] mx-auto">
+      {/* ── 1. Hello / Header Section ── */}
+      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-[#DDE5E3] rounded-2xl px-4 py-3.5 shadow-2xs">
         <div>
-          <h1 className="text-[26px] sm:text-[28px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-tight">
-            {greeting}, {user?.name?.split(' ')[0] || 'Krishnan'}
-          </h1>
-          <p className="text-[13px] sm:text-[14px] text-[#5E716F] mt-1">
-            {todayFormatted}.{' '}
-            {createdCount > 0
-              ? `${createdCount} deliveries need an agent before dispatch.`
-              : 'All current deliveries are assigned and on schedule.'}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-tight">
+              {greeting}, {user?.name?.split(' ')[0] || 'Admin'}
+            </h1>
+            {isGuest && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#0F2A2E] px-2.5 py-0.5 text-[11px] font-semibold text-[#F2B705]">
+                <Sparkles className="w-3 h-3" />
+                Guest Demo ({user?.email})
+              </span>
+            )}
+          </div>
+          <p className="text-xs sm:text-sm text-[#5E716F] mt-1">
+            {todayFormatted} ·{' '}
+            {createdCount > 0 ? (
+              <span className="font-medium text-[#A66A00]">
+                {createdCount} deliveries awaiting agent assignment
+              </span>
+            ) : (
+              <span>All current deliveries are assigned and on schedule</span>
+            )}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={loadDashboardData}
             title="Refresh dashboard data"
-            className="border border-[#DDE5E3] bg-white hover:bg-[#F2F5F4] text-[#5E716F] p-2.5 rounded-[10px] transition-colors cursor-pointer shadow-2xs"
+            className="border border-[#DDE5E3] bg-[#F2F5F4]/60 hover:bg-[#F2F5F4] text-[#5E716F] p-2 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -252,18 +273,18 @@ export const Dashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/customers/add')}
-            className="inline-flex items-center gap-2 border border-[#DDE5E3] bg-white hover:bg-[#F2F5F4] text-[#10201F] font-semibold text-[13px] px-3.5 py-2.5 rounded-[10px] transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 border border-[#DDE5E3] bg-white hover:bg-[#F2F5F4] text-[#10201F] font-semibold text-xs px-3.5 py-2 rounded-xl transition-colors cursor-pointer shadow-2xs"
           >
-            <UserPlus className="w-4 h-4 text-[#5E716F]" />
+            <UserPlus className="w-3.5 h-3.5 text-[#5E716F]" />
             <span>Add customer</span>
           </button>
 
           <button
             type="button"
             onClick={() => navigate('/deliveries/new')}
-            className="inline-flex items-center gap-2 bg-[#F2B705] hover:bg-[#e0a700] text-[#2A2000] font-semibold text-[13px] px-3.5 py-2.5 rounded-[10px] transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 bg-[#0F2A2E] hover:bg-[#18424A] text-[#F2B705] font-semibold text-xs px-3.5 py-2 rounded-xl transition-colors cursor-pointer shadow-xs"
           >
-            <Plus className="w-4 h-4 text-[#2A2000]" />
+            <Plus className="w-3.5 h-3.5" />
             <span>New delivery</span>
           </button>
         </div>
@@ -286,142 +307,176 @@ export const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {/* ── 2. Signature Pipeline (.pipe) ── */}
-      <section className="bg-white border border-[#DDE5E3] rounded-[14px] p-5 shadow-2xs">
-        <div className="flex items-baseline justify-between mb-3.5">
+      {/* ── 2. KPIs Section ── */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs hover:border-[#0F2A2E]/25 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#5E716F]">Cash to collect</span>
+            <span className="w-8 h-8 rounded-xl bg-[#FCEFCF] text-[#A66A00] flex items-center justify-center">
+              <Wallet className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="text-xl sm:text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] mt-2 mb-1 tabular-nums">
+            ₹{cashToCollect.toLocaleString('en-IN')}
+          </div>
+          <div className="text-xs font-medium text-[#A66A00]">
+            {unpaidCount} orders pending payment
+          </div>
+        </div>
+
+        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs hover:border-[#0F2A2E]/25 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#5E716F]">Collected so far</span>
+            <span className="w-8 h-8 rounded-xl bg-[#DDF3E7] text-[#1E8E5A] flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="text-xl sm:text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] mt-2 mb-1 tabular-nums">
+            ₹{collectedSoFar.toLocaleString('en-IN')}
+          </div>
+          <div className="text-xs font-medium text-[#1E8E5A]">
+            {paidCount} orders successfully settled
+          </div>
+        </div>
+
+        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs hover:border-[#0F2A2E]/25 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#5E716F]">Agents on duty</span>
+            <span className="w-8 h-8 rounded-xl bg-[#E0EAFB] text-[#2563C9] flex items-center justify-center">
+              <Users className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="text-xl sm:text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] mt-2 mb-1 tabular-nums">
+            {activeAgentsCount} <span className="text-sm font-semibold text-[#5E716F]">of {agents.length}</span>
+          </div>
+          <div className="text-xs font-medium text-[#5E716F]">
+            {offDutyCount} off duty / inactive
+          </div>
+        </div>
+
+        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs hover:border-[#0F2A2E]/25 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#5E716F]">Completion rate</span>
+            <span className="w-8 h-8 rounded-xl bg-[#0F2A2E]/10 text-[#0F2A2E] flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="text-xl sm:text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] mt-2 mb-1 tabular-nums">
+            {successRate}%
+          </div>
+          <div className="text-xs font-medium text-[#1E8E5A]">
+            {deliveredCount} of {totalCount} completed
+          </div>
+        </div>
+      </section>
+
+      {/* ── 3. Signature Pipeline ── */}
+      <section className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs">
+        <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-[16px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
+            <h2 className="text-base font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
               Today’s delivery flow
             </h2>
-            <div className="text-[13px] text-[#5E716F]">Where every order stands right now</div>
+            <p className="text-xs text-[#5E716F]">Live pipeline across all order stages</p>
           </div>
-          <div className="text-[13px] text-[#5E716F] font-medium">{totalCount} orders</div>
+          <span className="rounded-full bg-[#F2F5F4] border border-[#DDE5E3] px-3 py-1 text-xs font-semibold text-[#10201F]">
+            {totalCount} total orders
+          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0">
           {/* Stage 1: Created */}
           <div className="lg:pr-5 lg:border-r border-[#DDE5E3] lg:border-dashed">
-            <div className="text-[13px] text-[#5E716F] mb-1">Created</div>
-            <div className="text-[32px] sm:text-[34px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5E716F] mb-1.5">
+              <Package className="w-3.5 h-3.5 text-[#8AA3A0]" />
+              <span>Created</span>
+            </div>
+            <div className="text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none tabular-nums">
               {createdCount}
             </div>
-            <div className="h-2 rounded-full bg-[#DDE5E3] overflow-hidden mt-2.5">
+            <div className="h-2 rounded-full bg-[#F2F5F4] overflow-hidden mt-2.5">
               <div
                 className="h-full rounded-full bg-[#8AA3A0] transition-all duration-300"
                 style={{ width: `${Math.round((createdCount / maxStageCount) * 100)}%` }}
               />
             </div>
-            <div className="text-[12px] text-[#5E716F] mt-2">
+            <div className="text-xs text-[#5E716F] mt-2">
               Waiting to be assigned: {createdCount}
             </div>
           </div>
 
           {/* Stage 2: Assigned */}
           <div className="lg:px-5 lg:border-r border-[#DDE5E3] lg:border-dashed">
-            <div className="text-[13px] text-[#5E716F] mb-1">Assigned</div>
-            <div className="text-[32px] sm:text-[34px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5E716F] mb-1.5">
+              <Clock className="w-3.5 h-3.5 text-[#A66A00]" />
+              <span>Assigned</span>
+            </div>
+            <div className="text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none tabular-nums">
               {assignedCount}
             </div>
-            <div className="h-2 rounded-full bg-[#DDE5E3] overflow-hidden mt-2.5">
+            <div className="h-2 rounded-full bg-[#F2F5F4] overflow-hidden mt-2.5">
               <div
                 className="h-full rounded-full bg-[#A66A00] transition-all duration-300"
                 style={{ width: `${Math.round((assignedCount / maxStageCount) * 100)}%` }}
               />
             </div>
-            <div className="text-[12px] text-[#5E716F] mt-2">
+            <div className="text-xs text-[#5E716F] mt-2">
               Agent accepted: {assignedCount}
             </div>
           </div>
 
           {/* Stage 3: Out for delivery */}
           <div className="lg:px-5 lg:border-r border-[#DDE5E3] lg:border-dashed">
-            <div className="text-[13px] text-[#5E716F] mb-1">Out for delivery</div>
-            <div className="text-[32px] sm:text-[34px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5E716F] mb-1.5">
+              <Truck className="w-3.5 h-3.5 text-[#2563C9]" />
+              <span>Out for delivery</span>
+            </div>
+            <div className="text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none tabular-nums">
               {inTransitCount}
             </div>
-            <div className="h-2 rounded-full bg-[#DDE5E3] overflow-hidden mt-2.5">
+            <div className="h-2 rounded-full bg-[#F2F5F4] overflow-hidden mt-2.5">
               <div
                 className="h-full rounded-full bg-[#2563C9] transition-all duration-300"
                 style={{ width: `${Math.round((inTransitCount / maxStageCount) * 100)}%` }}
               />
             </div>
-            <div className="text-[12px] text-[#5E716F] mt-2">
+            <div className="text-xs text-[#5E716F] mt-2">
               On the road right now: {inTransitCount}
             </div>
           </div>
 
           {/* Stage 4: Delivered */}
           <div className="lg:pl-5">
-            <div className="text-[13px] text-[#5E716F] mb-1">Delivered</div>
-            <div className="text-[32px] sm:text-[34px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5E716F] mb-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#1E8E5A]" />
+              <span>Delivered</span>
+            </div>
+            <div className="text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none tabular-nums">
               {deliveredCount}
             </div>
-            <div className="h-2 rounded-full bg-[#DDE5E3] overflow-hidden mt-2.5">
+            <div className="h-2 rounded-full bg-[#F2F5F4] overflow-hidden mt-2.5">
               <div
                 className="h-full rounded-full bg-[#1E8E5A] transition-all duration-300"
                 style={{ width: `${Math.round((deliveredCount / maxStageCount) * 100)}%` }}
               />
             </div>
-            <div className="text-[12px] text-[#5E716F] mt-2">{successRate}% completed</div>
+            <div className="text-xs text-[#5E716F] mt-2">{successRate}% completed</div>
           </div>
         </div>
       </section>
 
-      {/* ── 3. KPIs Section (.kpis) ── */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white border border-[#DDE5E3] rounded-[14px] p-4.5 shadow-2xs">
-          <div className="text-[13px] text-[#5E716F]">Cash to collect</div>
-          <div className="text-[22px] sm:text-[24px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] my-1">
-            ₹{cashToCollect.toLocaleString('en-IN')}
-          </div>
-          <div className="text-[12px] font-semibold text-[#A66A00]">
-            {unpaidCount} orders pending payment
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#DDE5E3] rounded-[14px] p-4.5 shadow-2xs">
-          <div className="text-[13px] text-[#5E716F]">Collected so far</div>
-          <div className="text-[22px] sm:text-[24px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] my-1">
-            ₹{collectedSoFar.toLocaleString('en-IN')}
-          </div>
-          <div className="text-[12px] font-semibold text-[#1E8E5A]">
-            {paidCount} orders successfully settled
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#DDE5E3] rounded-[14px] p-4.5 shadow-2xs">
-          <div className="text-[13px] text-[#5E716F]">Agents on duty</div>
-          <div className="text-[22px] sm:text-[24px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] my-1">
-            {activeAgentsCount} of {agents.length}
-          </div>
-          <div className="text-[12px] font-semibold text-[#5E716F]">
-            {offDutyCount} off duty / inactive
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#DDE5E3] rounded-[14px] p-4.5 shadow-2xs">
-          <div className="text-[13px] text-[#5E716F]">Completion rate</div>
-          <div className="text-[22px] sm:text-[24px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] my-1">
-            {successRate}%
-          </div>
-          <div className="text-[12px] font-semibold text-[#1E8E5A]">
-            {deliveredCount} of {totalCount} completed
-          </div>
-        </div>
-      </section>
-
-      {/* ── 4. Two Columns: Chart & Agents (.cols) ── */}
-      <section className="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4.5">
+      {/* ── 4. Two Columns: Chart & Agents ── */}
+      <section className="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4">
         {/* Deliveries this week chart */}
-        <div className="bg-white border border-[#DDE5E3] rounded-[14px] p-5 shadow-2xs flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-3.5">
+        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
             <div>
-              <h2 className="text-[16px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
+              <h2 className="text-base font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
                 Deliveries this week
               </h2>
-              <div className="text-[13px] text-[#5E716F]">Completed vs. not completed per day</div>
+              <p className="text-xs text-[#5E716F]">Completed vs. pending &amp; failed per day</p>
             </div>
-            <div className="flex items-center gap-3 text-[12px] text-[#5E716F]">
+            <div className="flex items-center gap-3 text-xs text-[#5E716F]">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-[3px] bg-[#1E8E5A]" /> Delivered
               </span>
@@ -434,16 +489,16 @@ export const Dashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="h-[200px] w-full pt-2">
+          <div className="h-[170px] w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} barCategoryGap="20%">
+              <BarChart data={chartData} barCategoryGap="22%">
                 <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#5E716F', fontSize: 12 }} />
                 <YAxis hide />
                 <Tooltip
-                  cursor={{ fill: 'rgba(0,0,0,0.02)' }}
+                  cursor={{ fill: 'rgba(15,42,46,0.03)' }}
                   contentStyle={{
-                    backgroundColor: '#10201F',
-                    borderRadius: '8px',
+                    backgroundColor: '#0F2A2E',
+                    borderRadius: '10px',
                     border: 'none',
                     color: '#fff',
                     fontSize: '12px',
@@ -458,34 +513,35 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Agents on duty */}
-        <div className="bg-white border border-[#DDE5E3] rounded-[14px] p-5 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-baseline justify-between mb-3.5">
+        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-3.5">
             <div>
-              <h2 className="text-[16px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
+              <h2 className="text-base font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
                 Agents on duty
               </h2>
-              <div className="text-[13px] text-[#5E716F]">Stops completed today</div>
+              <p className="text-xs text-[#5E716F]">Stops completed today</p>
             </div>
             <button
               type="button"
               onClick={() => navigate('/agents')}
-              className="text-[#2563C9] hover:underline font-semibold text-[13px] cursor-pointer"
+              className="inline-flex items-center gap-0.5 text-[#2563C9] hover:underline font-semibold text-xs cursor-pointer"
             >
-              View all
+              <span>View all</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="space-y-3.5 my-auto">
+          <div className="space-y-3 my-auto">
             {displayAgents.length > 0 ? (
               displayAgents.map((ag) => (
                 <div key={ag.id} className="grid grid-cols-[auto_1fr_auto] gap-2.5 items-center">
-                  <span className="w-9 h-9 rounded-full bg-[#F2F5F4] text-[#10201F] border border-[#DDE5E3] flex items-center justify-center font-semibold text-[13px]">
+                  <span className="w-8 h-8 rounded-full bg-[#0F2A2E]/5 text-[#0F2A2E] border border-[#DDE5E3] flex items-center justify-center font-semibold text-xs">
                     {ag.initials}
                   </span>
 
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#10201F] text-[13px] truncate">{ag.name}</div>
-                    <div className="h-1.5 rounded-full bg-[#DDE5E3] overflow-hidden mt-1.5">
+                    <div className="font-semibold text-[#10201F] text-xs truncate">{ag.name}</div>
+                    <div className="h-1.5 rounded-full bg-[#F2F5F4] overflow-hidden mt-1.5">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
                           ag.pct < 50 ? 'bg-[#A66A00]' : 'bg-[#1E8E5A]'
@@ -495,7 +551,7 @@ export const Dashboard: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="text-[12px] text-[#5E716F] text-right whitespace-nowrap">
+                  <div className="text-xs text-[#5E716F] text-right whitespace-nowrap tabular-nums">
                     <b className="text-[#10201F]">{ag.completed}</b>/{ag.target}
                   </div>
                 </div>
@@ -509,16 +565,16 @@ export const Dashboard: React.FC = () => {
         </div>
       </section>
 
-      {/* ── 5. Recent Deliveries Table (.card with chips & table) ── */}
-      <section className="bg-white border border-[#DDE5E3] rounded-[14px] p-5 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 mb-3.5">
+      {/* ── 5. Recent Deliveries Table ── */}
+      <section className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
           <div>
-            <h2 className="text-[16px] font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
+            <h2 className="text-base font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
               Recent deliveries
             </h2>
-            <div className="text-[13px] text-[#5E716F]">
+            <p className="text-xs text-[#5E716F]">
               Showing {filteredDeliveries.slice(0, 7).length} of {deliveries.length} latest orders
-            </div>
+            </p>
           </div>
 
           {/* Filter Chips */}
@@ -536,9 +592,9 @@ export const Dashboard: React.FC = () => {
                   key={chip.id}
                   type="button"
                   onClick={() => setStatusFilter(chip.id)}
-                  className={`border rounded-full px-3 py-1 text-[13px] transition-colors cursor-pointer ${
+                  className={`border rounded-full px-3 py-1 text-xs transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-[#10201F] text-white border-[#10201F] font-medium'
+                      ? 'bg-[#0F2A2E] text-white border-[#0F2A2E] font-medium'
                       : 'border-[#DDE5E3] text-[#5E716F] hover:bg-[#F2F5F4]'
                   }`}
                 >
@@ -553,7 +609,7 @@ export const Dashboard: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse min-w-[640px] text-left">
             <thead>
-              <tr className="border-b border-[#DDE5E3] text-[13px] font-medium text-[#5E716F]">
+              <tr className="border-b border-[#DDE5E3] text-xs font-medium text-[#5E716F]">
                 <th className="py-2 px-2.5">Order</th>
                 <th className="py-2 px-2.5">Customer</th>
                 <th className="py-2 px-2.5">Agent</th>
@@ -561,11 +617,11 @@ export const Dashboard: React.FC = () => {
                 <th className="py-2 px-2.5 text-right">To collect</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DDE5E3] text-sm text-[#10201F]">
+            <tbody className="divide-y divide-[#DDE5E3] text-xs text-[#10201F]">
               {filteredDeliveries.length > 0 ? (
                 filteredDeliveries.slice(0, 7).map((d) => (
                   <tr key={d.id} className="hover:bg-[#F2F5F4]/60 transition-colors">
-                    <td className="py-3 px-2.5 font-semibold text-xs font-mono">
+                    <td className="py-2.5 px-2.5 font-semibold font-mono">
                       <Link
                         to={`/deliveries/${d.id}`}
                         className="hover:text-[#2563C9] transition-colors"
@@ -573,22 +629,22 @@ export const Dashboard: React.FC = () => {
                         {d.trackingNumber || `DLV-${d.id.slice(-4)}`}
                       </Link>
                     </td>
-                    <td className="py-3 px-2.5">
-                      <div className="font-semibold text-xs leading-tight">{d.customerName}</div>
-                      <span className="block text-[11px] text-[#5E716F] truncate max-w-[200px] mt-0.5">
+                    <td className="py-2.5 px-2.5">
+                      <div className="font-semibold leading-tight">{d.customerName}</div>
+                      <span className="block text-[11px] text-[#5E716F] truncate max-w-[220px] mt-0.5">
                         {d.deliveryAddress}
                       </span>
                     </td>
-                    <td className="py-3 px-2.5 text-xs">
+                    <td className="py-2.5 px-2.5">
                       {d.agentName ? (
                         <span className="text-[#10201F] font-medium">{d.agentName}</span>
                       ) : (
                         <span className="text-[#5E716F] italic">Not assigned</span>
                       )}
                     </td>
-                    <td className="py-3 px-2.5">
+                    <td className="py-2.5 px-2.5">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${getStatusClass(
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getStatusClass(
                           d.status
                         )}`}
                       >
@@ -596,7 +652,7 @@ export const Dashboard: React.FC = () => {
                         {getStatusLabel(d.status)}
                       </span>
                     </td>
-                    <td className="py-3 px-2.5 text-right font-medium text-xs tabular-nums">
+                    <td className="py-2.5 px-2.5 text-right font-semibold tabular-nums">
                       {formatInr(d.codAmount || d.amount || 0)}
                     </td>
                   </tr>

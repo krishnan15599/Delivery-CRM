@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { User, UserRole } from '../types/auth';
-import { authService } from '../services/authService';
+import { authService, isGuestSession } from '../services/authService';
 import api from '../services/api';
 import { API_ENDPOINTS } from '../constants/endpoints';
 
@@ -9,7 +9,9 @@ export interface AuthContextType {
   role: UserRole | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isGuest: boolean;
   login: (email: string, password?: string) => Promise<User>;
+  loginAsGuest: () => User;
   logout: () => void;
   updatePreferredLanguage: (preferredLanguage: string) => Promise<void>;
   hasRole: (allowedRoles: UserRole[]) => boolean;
@@ -71,6 +73,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(false);
 
   const isAuthenticated = Boolean(user && authService.getStoredToken());
+  const isGuest = Boolean(user?.isGuest || isGuestSession());
   const role: UserRole | null = user?.role || null;
 
   useEffect(() => {
@@ -93,12 +96,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const loginAsGuest = useCallback((): User => {
+    const res = authService.loginAsGuest();
+    setUser(res.user);
+    return res.user;
+  }, []);
+
   const logout = useCallback(() => {
     authService.logout();
     setUser(null);
   }, []);
 
   const updatePreferredLanguage = useCallback(async (preferredLanguage: string) => {
+    if (isGuestSession()) {
+      setUser((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, preferredLanguage };
+        localStorage.setItem('delivery_crm_auth_user', JSON.stringify(updated));
+        return updated;
+      });
+      return;
+    }
+
     const { data } = await api.patch<{
       success: boolean;
       data: { preferredLanguage: string };
@@ -142,7 +161,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role,
         isAuthenticated,
         isLoading,
+        isGuest,
         login,
+        loginAsGuest,
         logout,
         updatePreferredLanguage,
         hasRole,

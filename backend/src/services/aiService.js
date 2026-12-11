@@ -14,8 +14,13 @@ const ttsService = require('./ttsService');
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 const MAX_TOOL_ROUNDS = 3;
 const MAX_HISTORY_ITEMS = 12;
-const GEMINI_REQUEST_TIMEOUT_MS = 15000;
-const FALLBACK_MODELS = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite'];
+const GEMINI_REQUEST_TIMEOUT_MS = 25000;
+const FALLBACK_MODELS = [
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash',
+  'gemini-flash-latest',
+];
 
 const CONFIRMATION_TOOLS = new Set([
   'set_business_status',
@@ -819,13 +824,38 @@ const callGemini = async (payload) => {
 
 const normalizeHistory = (history) => {
   if (!Array.isArray(history)) return [];
-  return history
+
+  const raw = history
     .slice(-MAX_HISTORY_ITEMS)
     .filter((item) => item && typeof item.text === 'string' && item.text.trim())
     .map((item) => ({
       role: item.sender === 'user' ? 'user' : 'model',
-      parts: [{ text: item.text.trim().slice(0, 2000) }],
+      text: item.text.trim().slice(0, 2000),
     }));
+
+  // Gemini generateContent requires history to start with 'user' and strictly alternate user/model.
+  const normalized = [];
+  for (const item of raw) {
+    if (normalized.length === 0 && item.role !== 'user') {
+      continue;
+    }
+    const prev = normalized[normalized.length - 1];
+    if (prev && prev.role === item.role) {
+      prev.parts[0].text = `${prev.parts[0].text}\n${item.text}`.slice(0, 2000);
+    } else {
+      normalized.push({
+        role: item.role,
+        parts: [{ text: item.text }],
+      });
+    }
+  }
+
+  // Ensure the last item in history is 'model' because we append a 'user' message right after.
+  if (normalized.length > 0 && normalized[normalized.length - 1].role === 'user') {
+    normalized.pop();
+  }
+
+  return normalized;
 };
 
 const chat = async ({ user, message, history = [] }) => {

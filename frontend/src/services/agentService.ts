@@ -1,4 +1,5 @@
 import { mockStorage, delay } from './mockStorage';
+import { isGuestSession } from './authService';
 import type {
   Agent,
   BackendAgent,
@@ -44,7 +45,7 @@ export const agentService = {
    * Fetch paginated and filtered agents
    */
   async getAgents(filter: AgentFilter = {}): Promise<PaginatedResponse<Agent>> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.get<ApiResponse<BackendAgent[]>>(
         API_ENDPOINTS.AGENTS.BASE,
         { params: filter }
@@ -61,10 +62,10 @@ export const agentService = {
           pageSize: pagination?.pageSize || filter.pageSize || list.length,
         },
       };
-    } catch (error) {
-      console.warn('Backend API unavailable, falling back to mock storage for getAgents:', error);
-      await delay(250);
-      let items = mockStorage.getAgents();
+    }
+
+    await delay(200);
+    let items = mockStorage.getAgents();
 
       if (filter.search) {
         const q = filter.search.toLowerCase().trim();
@@ -107,45 +108,39 @@ export const agentService = {
           pageSize,
         },
       };
-    }
   },
 
   /**
    * Fetch single agent by ID
    */
   async getAgentById(id: string): Promise<Agent | null> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.get<ApiResponse<BackendAgent>>(
         API_ENDPOINTS.AGENTS.BY_ID(id)
       );
       return response.data.data ? mapBackendAgent(response.data.data) : null;
-    } catch (error) {
-      console.warn(`Backend API unavailable, falling back to mock storage for getAgentById(${id}):`, error);
-      await delay(200);
-      const agents = mockStorage.getAgents();
-      const agent = agents.find((a) => a.id === id);
-      return agent || null;
     }
+
+    await delay(150);
+    const agents = mockStorage.getAgents();
+    const agent = agents.find((a) => a.id === id);
+    return agent || null;
   },
 
   /**
    * Create new agent
    */
   async createAgent(input: CreateAgentInput): Promise<Agent> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.post<ApiResponse<BackendAgent>>(
         API_ENDPOINTS.AGENTS.BASE,
         input
       );
       return mapBackendAgent(response.data.data);
-    } catch (error: any) {
-      // Fall back to mock/local storage ONLY on true network errors (no response from server)
-      if (error?.response) {
-        throw error;
-      }
-      console.warn('Backend API unavailable, falling back to mock storage for createAgent:', error);
-      await delay(350);
-      const agents = mockStorage.getAgents();
+    }
+
+    await delay(200);
+    const agents = mockStorage.getAgents();
       const newId = `AG-${100 + agents.length + 1}`;
       const now = new Date().toISOString().split('T')[0];
 
@@ -164,23 +159,22 @@ export const agentService = {
 
       mockStorage.setAgents([newAgent, ...agents]);
       return newAgent;
-    }
   },
 
   /**
    * Update existing agent
    */
   async updateAgent(id: string, input: UpdateAgentInput): Promise<Agent> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.put<ApiResponse<BackendAgent>>(
         API_ENDPOINTS.AGENTS.BY_ID(id),
         input
       );
       return mapBackendAgent(response.data.data);
-    } catch (error) {
-      console.warn(`Backend API unavailable, falling back to mock storage for updateAgent(${id}):`, error);
-      await delay(300);
-      const agents = mockStorage.getAgents();
+    }
+
+    await delay(200);
+    const agents = mockStorage.getAgents();
       const index = agents.findIndex((a) => a.id === id);
       if (index === -1) {
         throw new Error(`Agent with ID ${id} not found`);
@@ -194,23 +188,22 @@ export const agentService = {
       agents[index] = updatedAgent;
       mockStorage.setAgents(agents);
       return updatedAgent;
-    }
   },
 
   /**
    * Update agent status specifically
    */
   async updateAgentStatus(id: string, status: AgentStatus): Promise<Agent> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.patch<ApiResponse<BackendAgent>>(
         API_ENDPOINTS.AGENTS.STATUS(id),
         { status }
       );
       return mapBackendAgent(response.data.data);
-    } catch (error) {
-      console.warn(`Backend API unavailable, falling back to mock storage for updateAgentStatus(${id}):`, error);
-      await delay(250);
-      const agents = mockStorage.getAgents();
+    }
+
+    await delay(200);
+    const agents = mockStorage.getAgents();
       const index = agents.findIndex((a) => a.id === id);
       if (index === -1) {
         throw new Error(`Agent with ID ${id} not found`);
@@ -223,52 +216,52 @@ export const agentService = {
       agents[index] = updatedAgent;
       mockStorage.setAgents(agents);
       return updatedAgent;
-    }
   },
 
   /**
    * Delete agent
    */
   async deleteAgent(id: string): Promise<boolean> {
-    try {
+    if (!isGuestSession()) {
       await api.delete(API_ENDPOINTS.AGENTS.BY_ID(id));
       return true;
-    } catch (error) {
-      console.warn(`Backend API unavailable, falling back to mock storage for deleteAgent(${id}):`, error);
-      await delay(300);
-      const agents = mockStorage.getAgents();
-      const filtered = agents.filter((a) => a.id !== id);
-      if (filtered.length === agents.length) {
-        return false;
-      }
-      mockStorage.setAgents(filtered);
-      return true;
     }
+
+    await delay(200);
+    const agents = mockStorage.getAgents();
+    const filtered = agents.filter((a) => a.id !== id);
+    if (filtered.length === agents.length) {
+      return false;
+    }
+    mockStorage.setAgents(filtered);
+    return true;
   },
 
   /**
    * Fetch deliveries assigned to an agent
    */
   async getAgentDeliveries(agentId: string): Promise<Delivery[]> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.get<ApiResponse<any[]>>(
         API_ENDPOINTS.DELIVERIES.BASE,
         { params: { agentId, pageSize: 100 } }
       );
       return (response.data.data || []).map(mapBackendDelivery);
-    } catch (error) {
-      console.warn(`Backend API unavailable, falling back to mock storage for getAgentDeliveries(${agentId}):`, error);
-      await delay(200);
-      const deliveries = mockStorage.getDeliveries();
-      return deliveries.filter((d) => d.agentId === agentId);
     }
+
+    await delay(150);
+    const deliveries = mockStorage.getDeliveries();
+    return deliveries.filter((d) => d.agentId === agentId);
   },
 
   /**
    * Fetch cash collections handled by an agent
    */
   async getAgentCollections(agentId: string): Promise<Collection[]> {
-    await delay(200);
+    if (!isGuestSession()) {
+      return [];
+    }
+    await delay(150);
     const collections = mockStorage.getCollections();
     return collections.filter((c) => c.agentId === agentId);
   },

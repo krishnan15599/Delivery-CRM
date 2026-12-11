@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { Customer } from "../types/customer";
+import { isGuestSession } from "../services/authService";
 
 export interface CustomerContextType {
   customers: Customer[];
@@ -60,7 +61,7 @@ const initialCustomers: Customer[] = [
 export const CustomerContext = createContext<CustomerContextType | undefined>(undefined);
 
 export const CustomerProvider = ({ children }: { children: ReactNode }) => {
-  const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
+  const [customers, setCustomers] = useState<Customer[]>(() => (isGuestSession() ? initialCustomers : []));
 
   const addCustomer = (customerData: Omit<Customer, "id" | "createdAt" | "updatedAt">) => {
     const newCustomer: Customer = {

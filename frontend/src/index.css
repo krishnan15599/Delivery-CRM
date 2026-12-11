@@ -39,6 +39,11 @@
 }
 
 @layer base {
+  html {
+    /* Compact proportional scale (~81% of 16px) so 100% browser zoom feels crisp and spacious */
+    font-size: 13px;
+  }
+
   body {
     margin: 0;
     background-color: var(--bg);

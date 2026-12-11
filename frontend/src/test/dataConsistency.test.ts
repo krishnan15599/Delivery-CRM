@@ -18,7 +18,8 @@ vi.mock('../services/api', () => {
 
 describe('Data Consistency & Business Rules', () => {
   beforeEach(() => {
-    // Reset mockStorage to initial seeded state
+    // Enable Guest session so services use mockStorage, and reset seeded state
+    localStorage.setItem('delivery_crm_auth_token', 'guest-demo-token');
     mockStorage.resetAll();
   });
 

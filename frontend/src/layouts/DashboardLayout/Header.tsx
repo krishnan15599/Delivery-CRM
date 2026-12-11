@@ -143,7 +143,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
   const initials = user?.name?.slice(0, 2).toUpperCase() || 'KK';
 
   return (
-    <header className="sticky top-0 z-20 flex items-center gap-3 px-4 sm:px-7 py-3.5 bg-white border-b border-[#DDE5E3] font-sans shrink-0">
+    <header className="sticky top-0 z-20 flex items-center gap-3 px-4 sm:px-5 py-2.5 bg-white border-b border-[#DDE5E3] font-sans shrink-0">
       {/* Mobile Menu Button */}
       <button
         type="button"

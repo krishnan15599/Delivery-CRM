@@ -4,6 +4,31 @@ import { API_ENDPOINTS } from '../constants/endpoints';
 
 const TOKEN_KEY = 'delivery_crm_auth_token';
 const USER_KEY = 'delivery_crm_auth_user';
+export const GUEST_TOKEN = 'guest-demo-token';
+
+export const GUEST_USER: User = {
+  id: 'USR-GUEST-001',
+  name: 'Guest Admin',
+  email: 'guest.admin@gmail.com',
+  role: 'Admin',
+  phone: '+91 98450 00000',
+  status: 'Active',
+  preferredLanguage: 'en',
+  organizationId: 'ORG-GUEST',
+  organization: {
+    id: 'ORG-GUEST',
+    name: 'Guest Demo Workspace',
+    code: 'GUEST',
+    status: 'Active',
+  },
+  teamIds: [],
+  isGuest: true,
+};
+
+export const isGuestSession = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return localStorage.getItem(TOKEN_KEY) === GUEST_TOKEN;
+};
 
 export const authService = {
   getStoredToken(): string | null {
@@ -79,9 +104,26 @@ export const authService = {
   },
 
   /**
+   * Starts a local Guest Admin demo session with dummy data.
+   */
+  loginAsGuest(): LoginResponse {
+    localStorage.setItem(TOKEN_KEY, GUEST_TOKEN);
+    localStorage.setItem(USER_KEY, JSON.stringify(GUEST_USER));
+    return {
+      user: GUEST_USER,
+      token: GUEST_TOKEN,
+      refreshToken: '',
+      expiresIn: 86400,
+    };
+  },
+
+  /**
    * Fetches current authenticated user profile from GET /api/auth/me
    */
   async getMe(): Promise<User | null> {
+    if (isGuestSession()) {
+      return this.getStoredUser() || GUEST_USER;
+    }
     try {
       const { data: body } = await api.get<{
         success: boolean;

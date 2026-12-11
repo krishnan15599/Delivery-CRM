@@ -1,6 +1,7 @@
 import api from './api';
 import { API_ENDPOINTS } from '../constants/endpoints';
 import type { ApiResponse } from '../types/common';
+import { isGuestSession } from './authService';
 
 export interface Merchant {
   id: string;
@@ -46,6 +47,22 @@ export interface CreateMerchantInput {
 
 export const merchantService = {
   async getMerchants(params?: { search?: string; status?: string }): Promise<Merchant[]> {
+    if (isGuestSession()) {
+      return [
+        {
+          id: 'MER-GUEST-1',
+          organization_id: 'ORG-GUEST',
+          name: 'Demo E-Commerce Store',
+          contact_name: 'Guest Merchant',
+          email: 'merchant.demo@gmail.com',
+          phone: '+91 98450 11111',
+          pickup_address: '100ft Road, Indiranagar, Bengaluru',
+          city: 'Bengaluru',
+          pincode: '560038',
+          status: 'Active',
+        },
+      ];
+    }
     const res = await api.get<ApiResponse<Merchant[]>>(API_ENDPOINTS.MERCHANTS.BASE, { params });
     return res.data.data || [];
   },

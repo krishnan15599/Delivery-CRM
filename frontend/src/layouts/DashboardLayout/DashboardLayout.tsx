@@ -46,7 +46,7 @@ const DashboardLayout = () => {
               <Outlet />
             </div>
           ) : (
-            <div className="mx-auto w-full max-w-[1280px] p-4 sm:p-7 pb-12">
+            <div className="mx-auto w-full max-w-[1280px] p-3.5 sm:p-5 pb-10">
               <Outlet />
             </div>
           )}

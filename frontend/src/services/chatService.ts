@@ -1,6 +1,8 @@
 import { io, type Socket } from 'socket.io-client';
 import api from './api';
 import API_ENDPOINTS from '../constants/endpoints';
+import { isGuestSession, GUEST_USER } from './authService';
+import { mockStorage } from './mockStorage';
 import type {
   ChatMessage,
   Conversation,
@@ -74,6 +76,7 @@ class SocketChatService {
   private socket: Socket | null = null;
 
   connect(): Socket | null {
+    if (isGuestSession()) return null;
     const token = localStorage.getItem('delivery_crm_auth_token');
     if (!token) return null;
 
@@ -106,11 +109,28 @@ class SocketChatService {
   }
 
   async getStaffContacts(): Promise<StaffContact[]> {
+    if (isGuestSession()) {
+      return mockStorage.getAgents().map((a) => ({
+        id: a.id,
+        name: a.name,
+        role: 'Agent',
+        phone: a.phone || null,
+        email: a.email || null,
+        avatarUrl: a.avatarUrl || null,
+        isOnline: a.status === 'Active' || a.status === 'On Delivery',
+      }));
+    }
     const res = await api.get<{ data: StaffContact[] }>(API_ENDPOINTS.CHAT.CONTACTS);
     return res.data.data || [];
   }
 
   async getConversations(type?: 'delivery' | 'direct_staff'): Promise<Conversation[]> {
+    if (isGuestSession()) {
+      const stored = mockStorage.getConversations();
+      return type
+        ? stored.filter((c) => (c.conversationType || 'direct_staff') === type)
+        : stored;
+    }
     const res = await api.get<{ data: Record<string, unknown>[] }>(
       API_ENDPOINTS.CHAT.CONVERSATIONS,
       type ? { params: { type } } : undefined
@@ -119,6 +139,29 @@ class SocketChatService {
   }
 
   async startDirectChat(targetProfileId: string): Promise<Conversation> {
+    if (isGuestSession()) {
+      const convs = mockStorage.getConversations();
+      const existing = convs.find((c) => c.participantId === targetProfileId);
+      if (existing) return existing;
+
+      const agent = mockStorage.getAgents().find((a) => a.id === targetProfileId);
+      const newConv: Conversation = {
+        id: `CONV-${Date.now()}`,
+        conversationType: 'direct_staff',
+        participantId: targetProfileId,
+        participantName: agent?.name || 'Delivery Agent',
+        participantType: 'agent',
+        participantPhone: agent?.phone || null,
+        participantAvatar: agent?.avatarUrl || null,
+        lastMessage: null,
+        lastMessageRole: null,
+        lastMessageTime: formatTime(new Date().toISOString()),
+        unreadCount: 0,
+        isOnline: agent ? agent.status === 'Active' || agent.status === 'On Delivery' : true,
+      };
+      mockStorage.setConversations([newConv, ...convs]);
+      return newConv;
+    }
     const res = await api.post<{ data: { conversation: Record<string, unknown> } }>(
       API_ENDPOINTS.CHAT.DIRECT,
       { targetProfileId }
@@ -127,6 +170,9 @@ class SocketChatService {
   }
 
   async getMessages(conversationId: string): Promise<ChatMessage[]> {
+    if (isGuestSession()) {
+      return mockStorage.getMessages().filter((m) => m.conversationId === conversationId);
+    }
     const res = await api.get<{ data: { messages: Record<string, unknown>[] } }>(
       API_ENDPOINTS.CHAT.MESSAGES(conversationId)
     );
@@ -134,6 +180,36 @@ class SocketChatService {
   }
 
   async sendMessage(input: SendMessageInput): Promise<ChatMessage> {
+    if (isGuestSession()) {
+      const nowIso = new Date().toISOString();
+      const newMsg: ChatMessage = {
+        id: `MSG-${Date.now()}`,
+        conversationId: input.conversationId,
+        senderId: GUEST_USER.id,
+        senderProfileId: GUEST_USER.id,
+        senderName: GUEST_USER.name,
+        senderRole: 'admin',
+        text: input.text,
+        timestamp: formatTime(nowIso),
+        read: true,
+      };
+      mockStorage.setMessages([...mockStorage.getMessages(), newMsg]);
+      const convs = mockStorage.getConversations();
+      mockStorage.setConversations(
+        convs.map((c) =>
+          c.id === input.conversationId
+            ? {
+                ...c,
+                lastMessage: input.text,
+                lastMessageRole: 'admin',
+                lastMessageTime: newMsg.timestamp,
+              }
+            : c
+        )
+      );
+      return newMsg;
+    }
+
     if (this.socket && this.socket.connected) {
       return new Promise<ChatMessage>((resolve, reject) => {
         this.socket!.emit(
@@ -162,6 +238,13 @@ class SocketChatService {
   }
 
   async markAsRead(conversationId: string): Promise<void> {
+    if (isGuestSession()) {
+      const convs = mockStorage.getConversations();
+      mockStorage.setConversations(
+        convs.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c))
+      );
+      return;
+    }
     await api.patch(API_ENDPOINTS.CHAT.READ(conversationId));
   }
 

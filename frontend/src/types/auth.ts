@@ -29,6 +29,8 @@ export interface User {
   teamIds?: string[];
   /** Agent only: their row in the agents table */
   agentId?: string | null;
+  /** True only when logged in via the Guest Demo button */
+  isGuest?: boolean;
 }
 
 export interface AuthState {

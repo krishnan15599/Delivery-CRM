@@ -5,12 +5,16 @@ interface BrowserSpeechRecognitionEvent {
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
 }
 
+interface BrowserSpeechRecognitionErrorEvent {
+  error?: string;
+}
+
 interface BrowserSpeechRecognition {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
   onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: BrowserSpeechRecognitionErrorEvent) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -132,11 +136,22 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
   const audioUrlRef = useRef<string | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const speechPrefixRef = useRef('');
+  const manualStopRef = useRef(false);
+  const latestInputRef = useRef('');
   const supportsSpeechInput = Boolean(getSpeechRecognitionCtor());
 
+  useEffect(() => {
+    latestInputRef.current = input;
+  }, [input]);
+
   const stopListening = () => {
+    manualStopRef.current = true;
     if (recognitionRef.current) {
-      recognitionRef.current.stop();
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore if already stopped
+      }
       recognitionRef.current = null;
     }
     setIsListening(false);
@@ -282,10 +297,11 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
     if (!RecognitionCtor) return;
 
     stopSpeech();
+    manualStopRef.current = false;
     const recognition = new RecognitionCtor();
-    recognition.lang = navigator.language || 'en-US';
+    recognition.lang = navigator.language || 'en-IN';
     recognition.interimResults = true;
-    recognition.continuous = false;
+    recognition.continuous = true;
 
     const trimmedExisting = input.trim();
     speechPrefixRef.current = trimmedExisting ? `${trimmedExisting} ` : '';
@@ -295,22 +311,53 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
       for (let i = 0; i < event.results.length; i += 1) {
         transcript += event.results[i][0]?.transcript || '';
       }
-      setInput(`${speechPrefixRef.current}${transcript}`.trimStart());
+      const nextValue = `${speechPrefixRef.current}${transcript}`.trimStart();
+      latestInputRef.current = nextValue;
+      setInput(nextValue);
     };
 
-    recognition.onerror = () => {
-      recognitionRef.current = null;
-      setIsListening(false);
+    recognition.onerror = (event) => {
+      const errCode = event?.error;
+      if (errCode === 'not-allowed' || errCode === 'service-not-allowed' || errCode === 'audio-capture') {
+        manualStopRef.current = true;
+        recognitionRef.current = null;
+        setIsListening(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `assistant-${nextIdRef.current++}`,
+            sender: 'assistant',
+            text: 'Microphone access was blocked or unavailable. Please allow mic permission in your browser.',
+            timestamp: formatTime(),
+          },
+        ]);
+      }
     };
 
     recognition.onend = () => {
+      if (!manualStopRef.current && recognitionRef.current === recognition) {
+        const currentTrimmed = latestInputRef.current.trim();
+        speechPrefixRef.current = currentTrimmed ? `${currentTrimmed} ` : '';
+        try {
+          recognition.start();
+          return;
+        } catch {
+          // Fall through to clean stop if browser prevents restart
+        }
+      }
       recognitionRef.current = null;
       setIsListening(false);
     };
 
     recognitionRef.current = recognition;
     setIsListening(true);
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      manualStopRef.current = true;
+      recognitionRef.current = null;
+      setIsListening(false);
+    }
   };
 
   const handleReset = () => {

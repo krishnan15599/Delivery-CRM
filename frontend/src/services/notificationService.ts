@@ -1,6 +1,7 @@
 import api from './api';
 import { API_ENDPOINTS } from '../constants/endpoints';
 import type { ApiResponse } from '../types/common';
+import { isGuestSession } from './authService';
 
 export interface AppNotification {
   id: string;
@@ -105,7 +106,7 @@ export const notificationService = {
   },
 
   async syncExistingSubscription(): Promise<void> {
-    if (!this.isPushSupported() || Notification.permission !== 'granted') return;
+    if (isGuestSession() || !this.isPushSupported() || Notification.permission !== 'granted') return;
     try {
       const registration = await this.registerServiceWorker();
       if (!registration) return;
@@ -146,6 +147,21 @@ export const notificationService = {
   },
 
   async getNotifications(limit = 20): Promise<NotificationListResponse> {
+    if (isGuestSession()) {
+      return {
+        notifications: [
+          {
+            id: 'notif-guest-1',
+            title: 'Guest Demo Active',
+            body: 'You are exploring Delivery CRM as Guest Admin (guest.admin@gmail.com).',
+            type: 'info',
+            read: false,
+            created_at: new Date().toISOString(),
+          },
+        ],
+        unreadCount: 1,
+      };
+    }
     try {
       const res = await api.get<ApiResponse<NotificationListResponse>>(
         API_ENDPOINTS.NOTIFICATIONS.BASE,
@@ -158,6 +174,7 @@ export const notificationService = {
   },
 
   async markAsRead(id: string): Promise<void> {
+    if (isGuestSession()) return;
     try {
       await api.patch(API_ENDPOINTS.NOTIFICATIONS.READ(id));
     } catch {
@@ -166,6 +183,7 @@ export const notificationService = {
   },
 
   async markAllAsRead(): Promise<void> {
+    if (isGuestSession()) return;
     try {
       await api.patch(API_ENDPOINTS.NOTIFICATIONS.READ_ALL);
     } catch {

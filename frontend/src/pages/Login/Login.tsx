@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Mail, Lock, EyeOff, Eye, ArrowRight, Check, Download } from "lucide-react";
+import { Mail, Lock, EyeOff, Eye, ArrowRight, Check, Download, Sparkles, UserCheck } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { usePwaInstall } from "../../context/PwaInstallContext";
@@ -11,7 +11,7 @@ export const Login: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
-  const { login, isLoading, isAuthenticated, getDefaultRoute } = useAuth();
+  const { login, loginAsGuest, isLoading, isAuthenticated, getDefaultRoute } = useAuth();
   const { isInstalled, promptInstall } = usePwaInstall();
 
   const [formData, setFormData] = useState({
@@ -100,6 +100,12 @@ export const Login: React.FC = () => {
     }
   };
 
+  const handleGuestLogin = () => {
+    const guestUser = loginAsGuest();
+    toast.success(`Welcome, ${guestUser.name}! Exploring Admin CRM (${guestUser.email}).`);
+    navigate("/dashboard", { replace: true });
+  };
+
   return (
     <div className="min-h-[100dvh] lg:h-screen w-full overflow-x-hidden overflow-y-auto lg:overflow-hidden bg-[#eef4ff] relative flex flex-col items-center justify-center font-sans antialiased selection:bg-blue-600 selection:text-white px-4 py-6 sm:px-8 lg:px-12 lg:py-2">
       {/* Background soft decorative gradient blurs and curves */}
@@ -130,8 +136,12 @@ export const Login: React.FC = () => {
               </span>
             </div>
           </div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-600/10 border border-blue-200 text-[11px] font-bold text-[#1d68f2]">
+            <Sparkles className="w-3 h-3" />
+            <span>AI-Powered Delivery CRM</span>
+          </div>
           <p className="text-xs font-medium text-slate-600 max-w-[260px]">
-            Track every <span className="text-[#ff5c00] font-semibold">delivery</span> from dispatch to doorstep.
+            Track every <span className="text-[#ff5c00] font-semibold">delivery</span> with built-in AI dispatch &amp; voice assistant.
           </p>
         </div>
 
@@ -160,6 +170,10 @@ export const Login: React.FC = () => {
 
           {/* Headline & Description */}
           <div className="my-auto space-y-3 max-w-xl shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-blue-200/80 shadow-2xs text-xs font-bold text-[#1d68f2]">
+              <Sparkles className="w-3.5 h-3.5 text-[#ff5c00]" />
+              <span>AI-Powered Delivery CRM</span>
+            </div>
             <div className="relative">
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-slate-950 tracking-tight leading-[1.12]">
                 Track every <span className="text-[#ff5c00]">delivery</span>
@@ -175,11 +189,21 @@ export const Login: React.FC = () => {
             </div>
 
             <p className="text-sm text-slate-600 font-medium leading-relaxed max-w-md pt-0.5">
-              Assign agents, follow status as it changes, and reconcile the cash they collect.
+              Assign agents, follow status in real time, and use our voice-enabled AI Assistant to manage deliveries, riders, and COD reconciliation.
             </p>
 
             {/* Feature Badges/Chips */}
             <div className="flex flex-wrap items-center gap-2 pt-2">
+              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/80 backdrop-blur-xs border border-indigo-100 shadow-2xs">
+                <div className="w-5 h-5 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+                  <Sparkles className="w-3 h-3" />
+                </div>
+                <div className="text-left leading-tight">
+                  <div className="text-[10px] font-bold text-slate-800">AI Assistant</div>
+                  <div className="text-[9px] text-slate-500">Voice &amp; Smart Ops</div>
+                </div>
+              </div>
+
               <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/80 backdrop-blur-xs border border-blue-100 shadow-2xs">
                 <div className="w-5 h-5 rounded-lg bg-blue-600 flex items-center justify-center text-white">
                   <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
@@ -336,6 +360,30 @@ export const Login: React.FC = () => {
                     <ArrowRight className="w-4 h-4" /> Sign in
                   </>
                 )}
+              </button>
+
+              {/* Divider + Guest Demo Button */}
+              <div className="relative flex items-center py-1">
+                <div className="flex-grow border-t border-slate-200/80" />
+                <span className="shrink-0 mx-3 text-[11px] font-medium text-slate-400">
+                  or explore demo
+                </span>
+                <div className="flex-grow border-t border-slate-200/80" />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGuestLogin}
+                disabled={submitting || isLoading}
+                className="w-full flex flex-col items-center justify-center py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-blue-50/70 hover:border-blue-300 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
+              >
+                <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-800">
+                  <UserCheck className="w-4 h-4 text-[#1d68f2]" />
+                  Continue as Guest (Admin Demo)
+                </span>
+                <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                  guest.admin@gmail.com • Create deliveries, agents &amp; chat
+                </span>
               </button>
             </form>
 

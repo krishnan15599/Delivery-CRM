@@ -2,6 +2,7 @@ import api from './api';
 import { API_ENDPOINTS } from '../constants/endpoints';
 import type { User, UserRole } from '../types/auth';
 import type { ApiResponse } from '../types/common';
+import { isGuestSession, GUEST_USER } from './authService';
 
 export interface ProfileInput {
   name?: string;
@@ -65,105 +66,80 @@ export const profileService = {
    * Fetch currently authenticated user's profile
    */
   async getCurrentProfile(): Promise<User | null> {
-    try {
-      const response = await api.get<ApiResponse<User>>(API_ENDPOINTS.PROFILES.CURRENT);
-      return response.data.data;
-    } catch (error) {
-      console.warn('Failed to fetch current profile from API:', error);
-      return null;
+    if (isGuestSession()) {
+      return GUEST_USER;
     }
+    const response = await api.get<ApiResponse<User>>(API_ENDPOINTS.PROFILES.CURRENT);
+    return response.data.data;
   },
 
   /**
    * Fetch all user profiles (Admin / Manager)
    */
   async getProfiles(): Promise<User[]> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.get<ApiResponse<User[]>>(API_ENDPOINTS.PROFILES.BASE);
-      const list = response.data.data || [];
-      if (list.length > 0) {
-        saveStoredProfiles(list);
-      }
-      return list;
-    } catch (error) {
-      console.warn('Failed to fetch profiles from API, using cached/local profiles:', error);
-      return getStoredProfiles();
+      return response.data.data || [];
     }
+    return getStoredProfiles();
   },
 
   /**
    * Fetch user profile by ID
    */
   async getProfileById(id: string): Promise<User | null> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.get<ApiResponse<User>>(API_ENDPOINTS.PROFILES.BY_ID(id));
       return response.data.data;
-    } catch (error) {
-      console.warn(`Failed to fetch profile ${id}:`, error);
-      return getStoredProfiles().find((p) => p.id === id) || null;
     }
+    return getStoredProfiles().find((p) => p.id === id) || null;
   },
 
   /**
    * Create new profile (Admin can create Manager/Agent; Manager can create Agent)
    */
   async createProfile(input: ProfileInput): Promise<User> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.post<ApiResponse<User>>(API_ENDPOINTS.PROFILES.BASE, input);
-      const created = response.data.data;
-      const list = getStoredProfiles();
-      saveStoredProfiles([...list, created]);
-      return created;
-    } catch (error: any) {
-      // Fall back to mock/local storage ONLY on true network errors (no response from server)
-      if (error?.response) {
-        throw error;
-      }
-      console.warn('Backend API unavailable, saving profile locally:', error);
-      const newProfile: User = {
-        id: `USR-${Date.now().toString().slice(-4)}`,
-        name: input.name || 'New Staff Member',
-        email: (input.email || '').toLowerCase().trim(),
-        role: input.role || 'Agent',
-        phone: input.phone || '',
-      };
-      const list = getStoredProfiles();
-      saveStoredProfiles([...list, newProfile]);
-      return newProfile;
+      return response.data.data;
     }
+    const newProfile: User = {
+      id: `USR-${Date.now().toString().slice(-4)}`,
+      name: input.name || 'New Staff Member',
+      email: (input.email || '').toLowerCase().trim(),
+      role: input.role || 'Agent',
+      phone: input.phone || '',
+    };
+    const list = getStoredProfiles();
+    saveStoredProfiles([...list, newProfile]);
+    return newProfile;
   },
 
   /**
    * Update profile (Admin or current user profile update)
    */
   async updateProfile(id: string, input: ProfileInput): Promise<User> {
-    try {
+    if (!isGuestSession()) {
       const response = await api.put<ApiResponse<User>>(API_ENDPOINTS.PROFILES.BY_ID(id), input);
       return response.data.data;
-    } catch (error: any) {
-      if (error?.response) {
-        throw error;
-      }
-      console.warn('Backend API unavailable, updating profile locally:', error);
-      const list = getStoredProfiles();
-      const idx = list.findIndex((p) => p.id === id);
-      if (idx !== -1) {
-        list[idx] = { ...list[idx], ...input };
-        saveStoredProfiles(list);
-        return list[idx];
-      }
-      throw error;
     }
+    const list = getStoredProfiles();
+    const idx = list.findIndex((p) => p.id === id);
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], ...input };
+      saveStoredProfiles(list);
+      return list[idx];
+    }
+    throw new Error(`Profile ${id} not found`);
   },
 
   /**
    * Delete profile (Admin only)
    */
   async deleteProfile(id: string): Promise<boolean> {
-    try {
+    if (!isGuestSession()) {
       await api.delete(API_ENDPOINTS.PROFILES.BY_ID(id));
-    } catch (error) {
-      console.warn('Backend API unavailable, deleting profile locally:', error);
+      return true;
     }
     const list = getStoredProfiles().filter((p) => p.id !== id);
     saveStoredProfiles(list);
