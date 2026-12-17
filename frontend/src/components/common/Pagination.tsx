@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { Select } from './Select';
 
 export interface PaginationProps {
   currentPage: number;
@@ -55,38 +56,39 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <div
       className={cn(
-        'flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-4 border-t border-slate-100 text-xs text-slate-600',
+        'flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-5 border-t border-line text-[12px] text-muted bg-white',
         className
       )}
     >
       <div className="flex items-center gap-3">
         {totalItems !== undefined ? (
           <span>
-            Showing <strong className="font-semibold text-slate-800">{startItem}</strong> to{' '}
-            <strong className="font-semibold text-slate-800">{endItem}</strong> of{' '}
-            <strong className="font-semibold text-slate-800">{totalItems}</strong> entries
+            Showing <strong className="font-semibold text-ink">{startItem}</strong> to{' '}
+            <strong className="font-semibold text-ink">{endItem}</strong> of{' '}
+            <strong className="font-semibold text-ink">{totalItems}</strong> entries
           </span>
         ) : (
           <span>
-            Page <strong className="font-semibold text-slate-800">{currentPage}</strong> of{' '}
-            <strong className="font-semibold text-slate-800">{totalPages}</strong>
+            Page <strong className="font-semibold text-ink">{currentPage}</strong> of{' '}
+            <strong className="font-semibold text-ink">{totalPages}</strong>
           </span>
         )}
 
         {onPageSizeChange && (
           <div className="flex items-center gap-1.5 ml-2">
             <span>Show:</span>
-            <select
+            <Select
+              aria-label="Entries per page"
+              size="sm"
+              placement="top"
+              wrapperClassName="w-[70px]"
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="bg-white border border-slate-200 rounded px-2 py-1 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-600"
-            >
-              {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+              options={pageSizeOptions.map((opt) => ({
+                value: opt,
+                label: String(opt),
+              }))}
+            />
           </div>
         )}
       </div>
@@ -95,7 +97,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(1)}
           disabled={currentPage === 1}
-          className="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded-lg border border-line bg-white hover:bg-panel text-muted hover:text-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           title="First page"
           type="button"
         >
@@ -105,7 +107,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded-lg border border-line bg-white hover:bg-panel text-muted hover:text-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           title="Previous page"
           type="button"
         >
@@ -120,10 +122,10 @@ export const Pagination: React.FC<PaginationProps> = ({
                 type="button"
                 onClick={() => onPageChange(p)}
                 className={cn(
-                  'w-7 h-7 text-xs rounded font-medium transition-colors flex items-center justify-center',
+                  'min-w-8 h-8 px-2 text-[12px] rounded-lg font-semibold transition-colors flex items-center justify-center cursor-pointer',
                   p === currentPage
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200'
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'text-muted hover:bg-canvas hover:text-ink'
                 )}
               >
                 {p}
@@ -139,7 +141,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded-lg border border-line bg-white hover:bg-panel text-muted hover:text-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           title="Next page"
           type="button"
         >
@@ -149,7 +151,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(totalPages)}
           disabled={currentPage === totalPages}
-          className="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded-lg border border-line bg-white hover:bg-panel text-muted hover:text-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
           title="Last page"
           type="button"
         >

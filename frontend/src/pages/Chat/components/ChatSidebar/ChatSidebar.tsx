@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, MessageSquarePlus, Search, Users, X } from 'lucide-react';
 import type { Conversation, SenderRole, StaffContact } from '../../../../types/chat';
 import { ChatFilterTabs, type ChatFilter } from './ChatFilterTabs';
 import { ChatListItem } from './ChatListItem';
+import { ChatAvatar, RoleChip } from '../ChatAvatar';
 
 export interface ChatSidebarProps {
   conversations: Conversation[];
@@ -18,22 +19,6 @@ export interface ChatSidebarProps {
   onSelectConversation: (id: string) => void;
   onStartDirectChat: (contactId: string) => Promise<void>;
 }
-
-const getInitials = (name: string): string =>
-  name
-    .trim()
-    .split(/\s+/)
-    .map((w) => w[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-
-const CONTACT_ROLE_BADGE: Record<StaffContact['role'], string> = {
-  Admin: 'bg-[#DDF3E7] text-[#1E8E5A]',
-  Manager: 'bg-[#E0EAFB] text-[#2563C9]',
-  Agent: 'bg-[#FCEFCF] text-[#A66A00]',
-};
 
 export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   conversations,
@@ -66,41 +51,73 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   };
 
   const showQuickContacts = !showContacts && conversations.length === 0 && activeFilter !== 'unread';
+  const listingContacts = showContacts || showQuickContacts;
 
   return (
     <section
       aria-label="Conversations"
-      className={`bg-white border-r border-[#DDE5E3] flex-col min-h-0 h-full w-full md:w-[300px] lg:w-[340px] shrink-0 ${
+      className={`bg-white md:border-r border-line flex-col min-h-0 h-full w-full md:w-[320px] lg:w-[360px] shrink-0 ${
         isHiddenOnMobile ? 'hidden md:flex' : 'flex'
       }`}
     >
-      {/* Sidebar Header: Title, New Staff Chat toggle, Search, Filter Tabs */}
-      <div className="px-4 pt-4 pb-2.5 grid gap-3 shrink-0">
+      {/* Header */}
+      <div className="px-4 pt-5 pb-3 grid gap-3.5 shrink-0">
         <div className="flex items-center justify-between gap-2.5">
-          <h1 className="text-[22px] font-bold font-['Bricolage_Grotesque',sans-serif] text-[#10201F] leading-tight">
-            {showContacts ? 'New Staff Chat' : 'Chat'}
-          </h1>
+          <div className="flex items-center gap-2 min-w-0">
+            {showContacts && (
+              <button
+                type="button"
+                onClick={() => setShowContacts(false)}
+                aria-label="Back to chats"
+                className="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-canvas transition-colors cursor-pointer animate-fade-in"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
+            <h1 key={showContacts ? 'new' : 'list'} className="text-[22px] font-extrabold font-head text-ink leading-tight tracking-tight truncate animate-fade-in">
+              {showContacts ? 'New chat' : 'Messages'}
+            </h1>
+            {!showContacts && unreadTotal > 0 && (
+              <span className="h-5 px-2 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold flex items-center ring-1 ring-inset ring-brand-100">
+                {unreadTotal} new
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setShowContacts((v) => !v)}
-            aria-label={showContacts ? 'Back to chats' : 'Start new staff chat'}
-            title={showContacts ? 'Back to chats' : 'New staff chat'}
-            className="border border-[#DDE5E3] bg-white hover:bg-[#F2F5F4] rounded-[10px] p-2 grid place-items-center text-[#10201F] cursor-pointer transition-colors"
+            aria-label={showContacts ? 'Close new chat' : 'Start new staff chat'}
+            title={showContacts ? 'Close' : 'New staff chat'}
+            className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-all duration-300 active:scale-90 outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${
+              showContacts
+                ? 'bg-canvas text-ink rotate-90'
+                : 'bg-brand-600 text-white shadow-[0_6px_16px_-6px_rgb(110_79_224/0.8)] hover:bg-brand-700'
+            }`}
           >
-            {showContacts ? <X className="w-[18px] h-[18px]" /> : <Plus className="w-[18px] h-[18px]" />}
+            {showContacts ? <X className="w-[18px] h-[18px]" /> : <MessageSquarePlus className="w-[18px] h-[18px]" />}
           </button>
         </div>
 
-        <label className="flex items-center gap-2 border border-[#DDE5E3] rounded-[10px] px-3 py-2 text-[#5E716F] bg-[#F2F5F4] focus-within:border-[#F2B705]">
-          <Search className="w-[18px] h-[18px] shrink-0" />
+        <label className="flex items-center gap-2.5 h-10 rounded-full px-4 bg-canvas border border-transparent text-subtle focus-within:bg-white focus-within:border-brand-300 focus-within:ring-4 focus-within:ring-brand-100 transition-all">
+          <Search className="w-4 h-4 shrink-0" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={showContacts ? 'Search staff by name or role' : 'Search staff or message'}
+            placeholder={showContacts ? 'Search staff by name or role' : 'Search people or messages'}
             aria-label="Search chats"
-            className="border-0 bg-transparent outline-none flex-1 text-[14px] text-[#10201F] placeholder:text-[#5E716F] min-w-0"
+            className="border-0 bg-transparent outline-none flex-1 text-[13px] text-ink placeholder:text-subtle min-w-0"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Clear search"
+              className="w-5 h-5 rounded-full bg-line text-muted hover:text-ink flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
         </label>
 
         <ChatFilterTabs
@@ -111,68 +128,66 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
         />
       </div>
 
-      {/* Scrollable List: Staff Contacts Picker OR Conversations */}
-      <div className="flex-1 overflow-y-auto px-2 pt-1 pb-3 space-y-0.5">
-        {showContacts || showQuickContacts ? (
+      {/* List */}
+      <div className="flex-1 overflow-y-auto px-2.5 pb-3">
+        {listingContacts ? (
           filteredContacts.length > 0 ? (
             <>
-              {showQuickContacts && (
-                <div className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5E716F]">
-                  Staff Directory — click to chat
-                </div>
-              )}
-              {filteredContacts.map((contact) => (
-                <button
-                  key={contact.id}
-                  type="button"
-                  onClick={() => handlePickContact(contact.id)}
-                  className="grid grid-cols-[auto_1fr] items-center gap-3 w-full text-left px-2.5 py-[11px] rounded-[12px] hover:bg-[#F2F5F4] transition-colors cursor-pointer"
-                >
-                  <span className="relative w-[38px] h-[38px] rounded-full bg-[#2B5B62] text-white flex items-center justify-center font-semibold text-[13px] shrink-0">
-                    {getInitials(contact.name)}
-                    {contact.isOnline && (
-                      <span className="absolute right-0 bottom-0 w-[11px] h-[11px] rounded-full bg-[#1E8E5A] border-2 border-white" />
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="font-semibold text-[14px] text-[#10201F] truncate">
-                      <span
-                        className={`inline-block text-[11px] font-semibold rounded-[6px] px-1.5 mr-1.5 ${
-                          CONTACT_ROLE_BADGE[contact.role]
-                        }`}
-                      >
-                        {contact.role}
-                      </span>
-                      {contact.name}
+              <div className="flex items-center gap-1.5 px-3 pt-1 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-subtle">
+                <Users className="w-3.5 h-3.5" />
+                {showQuickContacts ? 'Your team — tap to chat' : 'Your team'}
+              </div>
+              <div key={`contacts-${activeFilter}`} className="list-stagger flex flex-col gap-0.5">
+                {filteredContacts.map((contact) => (
+                  <button
+                    key={contact.id}
+                    type="button"
+                    onClick={() => handlePickContact(contact.id)}
+                    className="group grid grid-cols-[auto_1fr_auto] items-center gap-3 w-full text-left px-3 py-2.5 rounded-2xl hover:bg-canvas active:scale-[0.99] transition-all cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+                  >
+                    <ChatAvatar name={contact.name} isOnline={contact.isOnline} />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-semibold text-[14px] text-ink truncate">{contact.name}</span>
+                        <RoleChip role={contact.role} />
+                      </div>
+                      <div className={`text-[12px] mt-0.5 ${contact.isOnline ? 'text-[#1E8E5A] font-medium' : 'text-muted'}`}>
+                        {contact.isOnline ? 'Online now' : 'Offline'}
+                      </div>
                     </div>
-                    <div className="text-[12px] text-[#5E716F]">
-                      {contact.isOnline ? 'Online now' : 'Offline'}
-                    </div>
-                  </div>
-                </button>
-              ))}
+                    <MessageSquarePlus className="w-4 h-4 text-subtle opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-brand-600 transition-all" />
+                  </button>
+                ))}
+              </div>
             </>
           ) : (
-            <div className="px-6 py-7 text-center text-[14px] text-[#5E716F]">
-              No eligible staff members found.
-            </div>
+            <EmptyList text="No staff members match your search." />
           )
         ) : conversations.length > 0 ? (
-          conversations.map((conv) => (
-            <ChatListItem
-              key={conv.id}
-              conversation={conv}
-              currentUserRole={currentUserRole}
-              isActive={conv.id === activeConvId}
-              onSelect={onSelectConversation}
-            />
-          ))
-        ) : (
-          <div className="px-6 py-7 text-center text-[14px] text-[#5E716F]">
-            No unread chats found.
+          <div key={`convs-${activeFilter}`} className="list-stagger flex flex-col gap-0.5">
+            {conversations.map((conv) => (
+              <ChatListItem
+                key={conv.id}
+                conversation={conv}
+                currentUserRole={currentUserRole}
+                isActive={conv.id === activeConvId}
+                onSelect={onSelectConversation}
+              />
+            ))}
           </div>
+        ) : (
+          <EmptyList text={activeFilter === 'unread' ? "You're all caught up — no unread chats." : 'No chats found.'} />
         )}
       </div>
     </section>
   );
 };
+
+const EmptyList: React.FC<{ text: string }> = ({ text }) => (
+  <div className="px-6 py-12 flex flex-col items-center text-center gap-3 animate-fade-in">
+    <span className="w-12 h-12 rounded-2xl bg-canvas border border-line flex items-center justify-center text-subtle">
+      <Search className="w-5 h-5" />
+    </span>
+    <p className="text-[13px] text-muted">{text}</p>
+  </div>
+);

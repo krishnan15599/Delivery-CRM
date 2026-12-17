@@ -29,4 +29,8 @@ module.exports = {
   ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY || '',
   ELEVENLABS_VOICE_ID: process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM',
   ELEVENLABS_MODEL_ID: process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5',
+  // Agent route history is deleted after this many days (0 = keep forever)
+  LOCATION_HISTORY_DAYS: Number.isFinite(Number(process.env.LOCATION_HISTORY_DAYS))
+    ? Number(process.env.LOCATION_HISTORY_DAYS)
+    : 30,
 };

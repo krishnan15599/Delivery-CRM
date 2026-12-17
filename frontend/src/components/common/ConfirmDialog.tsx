@@ -51,7 +51,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       btnVariant: 'primary' as const,
     },
     primary: {
-      bg: 'bg-indigo-50 text-indigo-600',
+      bg: 'bg-brand-50 text-brand-600',
       icon: Info,
       btnVariant: 'primary' as const,
     },
@@ -95,8 +95,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <IconComp className="w-6 h-6" />
         </div>
         <div>
-          <h4 className="text-base font-bold text-slate-900 mb-1">{title}</h4>
-          <div className="text-xs text-slate-600 leading-relaxed">{message}</div>
+          <h4 className="text-[15px] font-bold text-ink mb-1">{title}</h4>
+          <div className="text-[13px] text-muted leading-relaxed">{message}</div>
         </div>
       </div>
     </Modal>

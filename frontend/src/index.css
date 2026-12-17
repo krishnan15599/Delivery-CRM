@@ -1,41 +1,158 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens from Claude Delivery CRM
- * -------------
+ * Delivery CRM design tokens (v2 — light, violet)
+ * ------------------------------------------------
+ * Change the look of the whole app here: every page uses these tokens.
+ *   brand-*   primary colour (buttons, links, active states)
+ *   ink       main text        muted   secondary text
+ *   line      borders          canvas  app background
  */
 @theme {
-  --font-sans: 'Instrument Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
-  --font-head: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
+  --font-head: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand violet */
+  --color-brand-50: #f5f3ff;
+  --color-brand-100: #ede8ff;
+  --color-brand-200: #dcd3fe;
+  --color-brand-300: #c2b3fb;
+  --color-brand-400: #a18bf5;
+  --color-brand-500: #8466ec;
+  --color-brand-600: #6e4fe0;
+  --color-brand-700: #5b3cc6;
+  --color-brand-800: #4a32a0;
+  --color-brand-900: #2f2366;
+  --color-brand-950: #1c1540;
+
+  /* Neutrals */
+  --color-canvas: #f3f4f8;
+  --color-panel: #fafbfd;
+  --color-surface: #ffffff;
+  --color-ink: #101828;
+  --color-muted: #667085;
+  --color-subtle: #98a2b3;
+  --color-line: #e6e8ef;
+  --color-line-strong: #d0d5dd;
+
+  /* Softer, rounder surfaces everywhere (root font is 13px) */
+  --radius-md: 0.5rem;
+  --radius-lg: 0.7rem;
+  --radius-xl: 0.95rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.6rem;
+
+  --shadow-2xs: 0 1px 1px rgb(16 24 40 / 0.03);
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(16 24 40 / 0.06), 0 1px 2px rgb(16 24 40 / 0.03);
+  --shadow-md: 0 6px 16px -4px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.04);
+  --shadow-lg: 0 14px 28px -8px rgb(16 24 40 / 0.12), 0 4px 8px -4px rgb(16 24 40 / 0.05);
+  --shadow-xl: 0 24px 48px -12px rgb(16 24 40 / 0.18);
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-pop-in: pop-in 140ms ease-out;
+  --animate-slide-in-left: slide-in-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise-in: rise-in 260ms ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes slide-in-left {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  --animate-bubble-in: bubble-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-bar-grow: bar-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-bell-ring: bell-ring 900ms ease-in-out;
+  --animate-typing-dot: typing-dot 1.2s ease-in-out infinite;
+  --animate-soft-pulse: soft-pulse 2s ease-in-out infinite;
+
+  @keyframes bubble-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes bar-grow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes bell-ring {
+    0%, 100% { transform: rotate(0); }
+    15% { transform: rotate(14deg); }
+    30% { transform: rotate(-12deg); }
+    45% { transform: rotate(9deg); }
+    60% { transform: rotate(-6deg); }
+    75% { transform: rotate(3deg); }
+  }
+  @keyframes typing-dot {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+  @keyframes soft-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(30 142 90 / 0.45); }
+    50% { box-shadow: 0 0 0 4px rgb(30 142 90 / 0); }
+  }
+}
+
+/*
+ * Page entrance: each top-level section of a page slides in one after another.
+ * `backwards` leaves no transform behind once finished, so fixed-position popups
+ * inside a section still position against the viewport. Modals/drawers (.fixed) are skipped.
+ */
+.page-stagger > * > :not(.fixed) {
+  animation: rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.page-stagger > * > :nth-child(2) { animation-delay: 50ms; }
+.page-stagger > * > :nth-child(3) { animation-delay: 100ms; }
+.page-stagger > * > :nth-child(4) { animation-delay: 150ms; }
+.page-stagger > * > :nth-child(5) { animation-delay: 200ms; }
+.page-stagger > * > :nth-child(6) { animation-delay: 250ms; }
+.page-stagger > * > :nth-child(n + 7) { animation-delay: 300ms; }
+
+/* Lists whose rows should cascade in (chat list, staff directory) */
+.list-stagger > * {
+  animation: rise-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.list-stagger > :nth-child(2) { animation-delay: 30ms; }
+.list-stagger > :nth-child(3) { animation-delay: 60ms; }
+.list-stagger > :nth-child(4) { animation-delay: 90ms; }
+.list-stagger > :nth-child(5) { animation-delay: 120ms; }
+.list-stagger > :nth-child(6) { animation-delay: 150ms; }
+.list-stagger > :nth-child(n + 7) { animation-delay: 180ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }
 
 :root {
-  --bg: #F2F5F4;
-  --surface: #FFFFFF;
-  --ink: #10201F;
-  --muted: #5E716F;
-  --line: #DDE5E3;
-  --side: #0F2A2E;
-  --side-ink: #C9DAD8;
-  --side-act: #18424A;
-  --accent: #F2B705;
-  --accent-ink: #2A2000;
-  --ok: #1E8E5A;
-  --ok-bg: #DDF3E7;
-  --transit: #2563C9;
-  --transit-bg: #E0EAFB;
-  --pend: #A66A00;
-  --pend-bg: #FCEFCF;
-  --bad: #C23B3B;
-  --bad-bg: #FADFDF;
-  --head: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
-  --body: 'Instrument Sans', system-ui, 'Segoe UI', sans-serif;
-
-  /* Legacy primary compatibility */
-  --primary: #F2B705;
-  --primary-hover: #e0a700;
-  --sidebar-bg: #0F2A2E;
+  --bg: #f3f4f8;
+  --surface: #ffffff;
+  --ink: #101828;
+  --muted: #667085;
+  --line: #e6e8ef;
+  --primary: #6e4fe0;
+  --primary-hover: #5b3cc6;
+  --ok: #1e8e5a;
+  --ok-bg: #ddf3e7;
+  --transit: #2563c9;
+  --transit-bg: #e0eafb;
+  --pend: #a66a00;
+  --pend-bg: #fcefcf;
+  --bad: #c23b3b;
+  --bad-bg: #fadfdf;
 }
 
 @layer base {
@@ -55,9 +172,14 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  ::selection {
+    background: var(--color-brand-200);
+    color: var(--color-brand-950);
+  }
+
   h1, h2, h3, h4 {
     font-family: var(--font-head);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
 
   h1 {
@@ -72,7 +194,7 @@
 
   h3 {
     font-size: 1rem;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   h4 {
@@ -80,19 +202,22 @@
     font-weight: 600;
   }
 
-  /* Sleek modern scrollbars */
+  /* Slim scrollbars */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(94, 113, 111, 0.25);
+    background: rgb(102 112 133 / 0.22);
     border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(94, 113, 111, 0.45);
+    background: rgb(102 112 133 / 0.4);
+    background-clip: padding-box;
   }
 }

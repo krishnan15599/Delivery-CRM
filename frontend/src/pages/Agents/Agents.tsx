@@ -127,7 +127,7 @@ export const Agents: React.FC = () => {
       sortable: true,
       render: (row) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-xs flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-600 font-bold text-xs flex items-center justify-center shrink-0">
             {row.name.charAt(0)}
           </div>
           <div>
@@ -220,7 +220,7 @@ export const Agents: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(`/agents/${row.id}`)}
-            className="p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+            className="p-1 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded transition-colors"
             title="View Agent Profile"
           >
             <Eye className="w-4 h-4" />

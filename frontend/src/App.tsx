@@ -13,6 +13,7 @@ const CreateDelivery = lazy(() => import('./pages/Deliveries/CreateDelivery'));
 const DeliveryDetails = lazy(() => import('./pages/Deliveries/DeliveryDetails'));
 const Agents = lazy(() => import('./pages/Agents/Agents'));
 const AgentDetails = lazy(() => import('./pages/Agents/AgentDetails'));
+const LiveMap = lazy(() => import('./pages/LiveMap/LiveMap'));
 const Collections = lazy(() => import('./pages/Collections/Collections'));
 const Chat = lazy(() => import('./pages/Chat/Chat'));
 const Reports = lazy(() => import('./pages/Reports/Reports'));
@@ -180,6 +181,16 @@ function App() {
                           element={
                             <ProtectedRoute allowedRoles={['Admin', 'Manager']}>
                               <AgentDetails />
+                            </ProtectedRoute>
+                          }
+                        />
+
+                        {/* Live agent locations: Admin & Manager */}
+                        <Route
+                          path="/live-map"
+                          element={
+                            <ProtectedRoute allowedRoles={['Admin', 'Manager']}>
+                              <LiveMap />
                             </ProtectedRoute>
                           }
                         />

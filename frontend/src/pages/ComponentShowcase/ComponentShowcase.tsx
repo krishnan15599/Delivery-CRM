@@ -405,7 +405,8 @@ export const ComponentShowcase = () => {
             />
             <DateRangePicker value={dateRange} onChange={setDateRange} />
             <Select
-              className="w-36 text-xs py-1.5"
+              wrapperClassName="w-full sm:w-36"
+              className="text-xs"
               options={[
                 { value: '', label: 'All Statuses' },
                 { value: 'pending', label: 'Pending' },

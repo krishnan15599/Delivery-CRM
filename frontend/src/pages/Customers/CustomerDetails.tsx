@@ -218,7 +218,7 @@ export const CustomerDetails: React.FC = () => {
         <Card title="Contact Information" className="md:col-span-1">
           <div className="space-y-3.5 text-xs">
             <div className="flex items-center gap-3 text-slate-700">
-              <Mail className="w-4 h-4 text-indigo-600 shrink-0" />
+              <Mail className="w-4 h-4 text-brand-600 shrink-0" />
               <div>
                 <span className="text-[11px] text-slate-400 block">Email Address</span>
                 <span className="font-medium text-slate-900">{customer.email}</span>
@@ -226,7 +226,7 @@ export const CustomerDetails: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-3 text-slate-700">
-              <Phone className="w-4 h-4 text-indigo-600 shrink-0" />
+              <Phone className="w-4 h-4 text-brand-600 shrink-0" />
               <div>
                 <span className="text-[11px] text-slate-400 block">Phone Number</span>
                 <span className="font-medium text-slate-900">{customer.phone}</span>
@@ -234,7 +234,7 @@ export const CustomerDetails: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-3 text-slate-700">
-              <Calendar className="w-4 h-4 text-indigo-600 shrink-0" />
+              <Calendar className="w-4 h-4 text-brand-600 shrink-0" />
               <div>
                 <span className="text-[11px] text-slate-400 block">Member Since</span>
                 <span className="font-medium text-slate-900">{String(customer.createdAt)}</span>
@@ -246,7 +246,7 @@ export const CustomerDetails: React.FC = () => {
         {/* Address Card */}
         <Card title="Default Delivery Address" className="md:col-span-2">
           <div className="flex items-start gap-3.5">
-            <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600 shrink-0 mt-0.5">
+            <div className="p-2.5 rounded-xl bg-brand-50 text-brand-600 shrink-0 mt-0.5">
               <MapPin className="w-5 h-5" />
             </div>
             <div className="space-y-1">

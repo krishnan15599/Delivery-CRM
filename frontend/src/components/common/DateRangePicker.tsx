@@ -122,13 +122,13 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
         type="button"
         onClick={toggleOpen}
         className={cn(
-          'flex items-center justify-between gap-2.5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 transition-all cursor-pointer min-w-[210px]',
-          isOpen ? 'border-indigo-600 ring-2 ring-indigo-600/15' : ''
+          'flex items-center justify-between gap-2.5 h-10 px-3.5 bg-white border border-line rounded-xl text-[13px] font-medium text-ink shadow-xs hover:border-line-strong focus:outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100 transition-all cursor-pointer min-w-[210px]',
+          isOpen ? 'border-brand-400 ring-4 ring-brand-100' : ''
         )}
       >
-        <div className="flex items-center gap-2 text-slate-600 truncate">
+        <div className="flex items-center gap-2 text-muted truncate">
           <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span className={hasValue ? 'text-slate-900 font-medium' : 'text-slate-500'}>
+          <span className={hasValue ? 'text-ink font-medium' : 'text-subtle'}>
             {displayLabel}
           </span>
         </div>
@@ -137,18 +137,23 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
           {hasValue && (
             <span
               onClick={handleClear}
-              className="p-0.5 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-700"
+              className="p-0.5 rounded hover:bg-canvas text-slate-400 hover:text-ink"
               title="Clear date range"
             >
               <X className="w-3 h-3" />
             </span>
           )}
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          <ChevronDown
+            className={cn(
+              'w-4 h-4 text-slate-400 transition-transform duration-150',
+              isOpen && 'rotate-180 text-brand-600'
+            )}
+          />
         </div>
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 sm:left-0 sm:right-auto mt-1.5 z-40 bg-white border border-slate-100 rounded-xl shadow-xl p-4 w-72 text-xs">
+        <div className="absolute right-0 sm:left-0 sm:right-auto mt-1.5 z-40 bg-white border border-line rounded-2xl shadow-xl p-4 w-72 text-xs animate-pop-in">
           <div className="font-semibold text-slate-800 mb-2">Preset Ranges</div>
           <div className="grid grid-cols-2 gap-1.5 mb-3.5">
             {['Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days', 'This Month', 'All Time'].map(
@@ -160,7 +165,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                   className={cn(
                     'px-2.5 py-1.5 text-left rounded-md transition-colors font-medium',
                     value?.preset === p
-                      ? 'bg-indigo-50 text-indigo-700 font-semibold'
+                      ? 'bg-brand-50 text-brand-700 font-semibold'
                       : 'hover:bg-slate-100 text-slate-600'
                   )}
                 >
@@ -179,7 +184,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                   type="date"
                   value={tempStart}
                   onChange={(e) => setTempStart(e.target.value)}
-                  className="w-full border border-slate-200 rounded px-2 py-1 text-xs text-slate-800 focus:outline-none focus:border-indigo-600"
+                  className="w-full border border-slate-200 rounded px-2 py-1 text-xs text-slate-800 focus:outline-none focus:border-brand-600"
                 />
               </div>
               <div>
@@ -188,7 +193,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                   type="date"
                   value={tempEnd}
                   onChange={(e) => setTempEnd(e.target.value)}
-                  className="w-full border border-slate-200 rounded px-2 py-1 text-xs text-slate-800 focus:outline-none focus:border-indigo-600"
+                  className="w-full border border-slate-200 rounded px-2 py-1 text-xs text-slate-800 focus:outline-none focus:border-brand-600"
                 />
               </div>
             </div>
@@ -197,7 +202,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
               type="button"
               onClick={handleApplyCustom}
               disabled={!tempStart || !tempEnd}
-              className="mt-3 w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 text-white font-medium py-1.5 rounded transition-colors text-xs disabled:cursor-not-allowed"
+              className="mt-3 w-full bg-brand-600 hover:bg-brand-700 disabled:bg-slate-200 text-white font-medium py-1.5 rounded transition-colors text-xs disabled:cursor-not-allowed"
             >
               Apply Custom Range
             </button>

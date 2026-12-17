@@ -24,6 +24,10 @@ import {
 } from '../../components/common';
 import { API_ENDPOINTS } from '../../constants/endpoints';
 import type { DeliveryStatus, DeliveryTimelineEvent } from '../../types/delivery';
+import type { PublicCourierLocation } from '../../types/location';
+import LiveMap from '../../components/map/LiveMap';
+import { locationService } from '../../services/locationService';
+import { formatAgo, MARKER_COLORS } from '../../utils/geo';
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'https://delivery-crm-7fl4.onrender.com/api';
@@ -85,6 +89,8 @@ export const CustomerTracking: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [socketConnected, setSocketConnected] = useState(false);
+  const [courier, setCourier] = useState<PublicCourierLocation | null>(null);
+  const [courierNow, setCourierNow] = useState(() => Date.now());
 
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -164,6 +170,12 @@ export const CustomerTracking: React.FC = () => {
       );
     });
 
+    // Courier position (sent only while the parcel is Out for Delivery)
+    socket.on('track:location', (loc: PublicCourierLocation) => {
+      setCourier(loc);
+      setCourierNow(Date.now());
+    });
+
     socket.on('track:message', (msg: PublicChatMessage) => {
       setMessages((prev) => {
         if (prev.some((m) => m.id === msg.id)) return prev;
@@ -179,6 +191,44 @@ export const CustomerTracking: React.FC = () => {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Live courier map: only while Out for Delivery
+  const isOutForDelivery = info?.status === 'Out for Delivery';
+  const courierFirstName = info?.agentFirstName || null;
+  useEffect(() => {
+    if (!trackingToken || !isOutForDelivery) {
+      setCourier(null);
+      return;
+    }
+    let active = true;
+    locationService
+      .getPublicLocation(trackingToken)
+      .then((res) => active && setCourier(res.location))
+      .catch(() => {});
+    const tick = window.setInterval(() => setCourierNow(Date.now()), 10_000);
+    return () => {
+      active = false;
+      window.clearInterval(tick);
+    };
+  }, [trackingToken, isOutForDelivery]);
+
+  const courierMarkers = useMemo(
+    () =>
+      courier
+        ? [
+            {
+              id: 'courier',
+              position: { lat: courier.lat, lng: courier.lng },
+              color: MARKER_COLORS.onDelivery,
+              label: (courierFirstName || 'C').charAt(0).toUpperCase(),
+              title: courierFirstName ? `${courierFirstName}, your courier` : 'Your courier',
+              heading: courier.heading,
+              pulse: courierNow - Date.parse(courier.recordedAt) < 2 * 60_000,
+            },
+          ]
+        : [],
+    [courier, courierNow, courierFirstName]
+  );
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -226,7 +276,7 @@ export const CustomerTracking: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="text-center space-y-2">
-          <Truck className="w-8 h-8 text-indigo-600 mx-auto animate-bounce" />
+          <Truck className="w-8 h-8 text-brand-600 mx-auto animate-bounce" />
           <p className="text-sm text-slate-600">Loading your shipment status...</p>
         </div>
       </div>
@@ -248,7 +298,7 @@ export const CustomerTracking: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Top Brand Header */}
-      <header className="bg-[#0F2A2E] text-white py-4 px-4 sm:px-6 shadow-sm">
+      <header className="bg-brand-600 text-white py-4 px-4 sm:px-6 shadow-sm">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-lg bg-white/10">
@@ -304,7 +354,7 @@ export const CustomerTracking: React.FC = () => {
               )}
               {info.agentFirstName && (
                 <div className="flex items-center gap-1.5">
-                  <UserCheck className="w-4 h-4 text-indigo-500" />
+                  <UserCheck className="w-4 h-4 text-brand-500" />
                   <span>Courier: {info.agentFirstName}</span>
                 </div>
               )}
@@ -323,7 +373,7 @@ export const CustomerTracking: React.FC = () => {
                       className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold mb-1.5 ${
                         isDone
                           ? isCurrent && info.status !== 'Delivered'
-                            ? 'bg-indigo-600 text-white ring-4 ring-indigo-100'
+                            ? 'bg-brand-600 text-white ring-4 ring-brand-100'
                             : 'bg-emerald-600 text-white'
                           : 'bg-slate-100 text-slate-400'
                       }`}
@@ -348,11 +398,49 @@ export const CustomerTracking: React.FC = () => {
           </div>
         </Card>
 
+        {/* Live courier map */}
+        {isOutForDelivery && (
+          <Card bodyClassName="p-0">
+            <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-100">
+              <div className="flex items-center gap-2 min-w-0">
+                <Truck className="w-4 h-4 text-brand-600 shrink-0" />
+                <h2 className="text-sm font-bold text-slate-900 truncate">
+                  {info.agentFirstName ? `${info.agentFirstName} is on the way` : 'Your courier is on the way'}
+                </h2>
+              </div>
+              {courier && (
+                <span className="text-[11px] text-slate-500 shrink-0">
+                  Updated {formatAgo(courier.recordedAt, courierNow)}
+                </span>
+              )}
+            </div>
+            <div className="relative h-64 sm:h-80">
+              {courier ? (
+                <LiveMap
+                  markers={courierMarkers}
+                  selectedId="courier"
+                  follow
+                  fitKey="courier"
+                  scrollWheelZoom={false}
+                  ariaLabel="Map showing your courier's live location"
+                />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-50 text-center px-6">
+                  <MapPin className="w-6 h-6 text-slate-400" />
+                  <p className="text-xs text-slate-500 max-w-xs">
+                    Your courier's live location will appear here as soon as their phone shares it.
+                  </p>
+                </div>
+              )}
+            </div>
+          </Card>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Timeline */}
           <Card>
             <div className="flex items-center gap-2 mb-4">
-              <Package className="w-4 h-4 text-indigo-600" />
+              <Package className="w-4 h-4 text-brand-600" />
               <h2 className="text-sm font-bold text-slate-900">Shipment Timeline</h2>
             </div>
             {timelineEvents.length === 0 ? (
@@ -366,7 +454,7 @@ export const CustomerTracking: React.FC = () => {
           <Card className="flex flex-col h-[460px]">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-indigo-600" />
+                <MessageSquare className="w-4 h-4 text-brand-600" />
                 <h2 className="text-sm font-bold text-slate-900">Delivery Support Chat</h2>
               </div>
               <span className="text-[11px] text-slate-500">
@@ -393,7 +481,7 @@ export const CustomerTracking: React.FC = () => {
                       <div
                         className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
                           isCustomer
-                            ? 'bg-indigo-600 text-white rounded-br-sm'
+                            ? 'bg-brand-600 text-white rounded-br-sm'
                             : 'bg-slate-100 text-slate-800 rounded-bl-sm'
                         }`}
                       >

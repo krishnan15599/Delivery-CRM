@@ -243,7 +243,7 @@ export const DeliveryDetails: React.FC = () => {
       {/* Status banner */}
       <div className="bg-white rounded-xl p-5 border border-slate-100 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
+          <div className="p-3 bg-brand-50 text-brand-600 rounded-xl shrink-0">
             <Clock className="w-6 h-6" />
           </div>
           <div>
@@ -282,7 +282,7 @@ export const DeliveryDetails: React.FC = () => {
           <Card title="Pickup & Destination Route">
             <div className="space-y-4">
               <div className="flex items-start gap-3">
-                <div className="w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                <div className="w-7 h-7 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
                   A
                 </div>
                 <div>
@@ -325,7 +325,7 @@ export const DeliveryDetails: React.FC = () => {
           <Card title="Recipient Customer">
             <div className="space-y-3 text-xs">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 font-bold text-xs flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-600 font-bold text-xs flex items-center justify-center shrink-0">
                   {delivery.customerName.charAt(0)}
                 </div>
                 <div>

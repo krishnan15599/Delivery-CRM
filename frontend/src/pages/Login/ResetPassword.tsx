@@ -51,7 +51,7 @@ export const ResetPassword: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#eef4ff] flex items-center justify-center p-4 font-sans antialiased">
+    <div className="min-h-[100dvh] w-full bg-[#f3f0ff] flex items-center justify-center p-4 font-sans antialiased">
       <div className="w-full max-w-[430px] bg-white rounded-[24px] shadow-[0_15px_45px_rgba(29,104,242,0.08)] border border-slate-100 p-6 sm:p-9">
         {done ? (
           <div className="text-center space-y-4 py-4">
@@ -64,7 +64,7 @@ export const ResetPassword: React.FC = () => {
             </p>
             <Link
               to="/login"
-              className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#1d68f2] hover:underline"
+              className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#6e4fe0] hover:underline"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Go to Sign in
             </Link>
@@ -85,7 +85,7 @@ export const ResetPassword: React.FC = () => {
                 </div>
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1d68f2] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6e4fe0] hover:underline"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign in
                 </Link>
@@ -105,7 +105,7 @@ export const ResetPassword: React.FC = () => {
                       minLength={8}
                       required
                       placeholder="Minimum 8 characters"
-                      className="block w-full pl-10 pr-10 py-2.5 bg-[#f8faff] border border-slate-200/90 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1d68f2]/30 focus:border-[#1d68f2] focus:bg-white transition-all"
+                      className="block w-full pl-10 pr-10 py-2.5 bg-[#faf9ff] border border-slate-200/90 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6e4fe0]/30 focus:border-[#6e4fe0] focus:bg-white transition-all"
                     />
                     <button
                       type="button"
@@ -131,7 +131,7 @@ export const ResetPassword: React.FC = () => {
                       minLength={8}
                       required
                       placeholder="Re-enter your new password"
-                      className="block w-full pl-10 pr-3.5 py-2.5 bg-[#f8faff] border border-slate-200/90 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1d68f2]/30 focus:border-[#1d68f2] focus:bg-white transition-all"
+                      className="block w-full pl-10 pr-3.5 py-2.5 bg-[#faf9ff] border border-slate-200/90 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6e4fe0]/30 focus:border-[#6e4fe0] focus:bg-white transition-all"
                     />
                   </div>
                 </div>
@@ -139,7 +139,7 @@ export const ResetPassword: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-[#1d68f2] to-[#0091ff] hover:from-[#1754c5] hover:to-[#007fe3] transition-all shadow-md shadow-blue-500/25 cursor-pointer disabled:opacity-60"
+                  className="w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-[#6e4fe0] to-[#8466ec] hover:from-[#5b3cc6] hover:to-[#6e4fe0] transition-all shadow-md shadow-brand-500/25 cursor-pointer disabled:opacity-60"
                 >
                   {submitting ? 'Updating password...' : 'Reset Password'}
                 </button>
@@ -147,7 +147,7 @@ export const ResetPassword: React.FC = () => {
                 <div className="text-center pt-1">
                   <Link
                     to="/login"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#1d68f2]"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#6e4fe0]"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign in
                   </Link>

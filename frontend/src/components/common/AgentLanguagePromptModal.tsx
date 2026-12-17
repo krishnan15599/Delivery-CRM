@@ -32,16 +32,16 @@ export const AgentLanguagePromptModal: React.FC = () => {
       aria-label="Select Preferred Language"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-sm rounded-2xl border border-[#DDE5E3] bg-white p-5 shadow-2xl">
+      <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-5 shadow-2xl">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F2A2E] text-[#F2B705]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
             <Languages className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-[#10201F]">
+            <h2 className="text-base font-semibold text-ink">
               Choose Your Language
             </h2>
-            <p className="text-xs text-[#5E716F]">
+            <p className="text-xs text-muted">
               Incoming chat messages will be read aloud in this language.
             </p>
           </div>
@@ -57,13 +57,13 @@ export const AgentLanguagePromptModal: React.FC = () => {
                 onClick={() => setSelectedLanguage(lang.code)}
                 className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
                   active
-                    ? 'border-[#0F2A2E] bg-[#0F2A2E]/5 font-semibold text-[#0F2A2E]'
-                    : 'border-[#DDE5E3] bg-white text-[#10201F] hover:bg-[#F2F5F4]'
+                    ? 'border-brand-600 bg-brand-600/5 font-semibold text-brand-600'
+                    : 'border-line bg-white text-ink hover:bg-canvas'
                 }`}
               >
                 <span>{lang.nativeLabel}</span>
                 {active && (
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#0F2A2E]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-brand-600" />
                 )}
               </button>
             );
@@ -78,7 +78,7 @@ export const AgentLanguagePromptModal: React.FC = () => {
           type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F2A2E] px-4 py-2.5 text-sm font-semibold text-[#F2B705] transition-colors hover:bg-[#18424A] disabled:opacity-60"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
         >
           {isSaving ? (
             <>

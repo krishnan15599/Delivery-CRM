@@ -1,0 +1,121 @@
+/* Live location map (Leaflet) — markers drawn with plain HTML, no image files */
+
+.dcrm-map.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-canvas);
+}
+
+.dcrm-map .leaflet-control-zoom {
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.dcrm-map .leaflet-control-zoom a {
+  color: var(--color-ink);
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+}
+.dcrm-map .leaflet-control-attribution {
+  font-size: 10px;
+  background: rgb(255 255 255 / 0.8);
+  border-top-left-radius: 8px;
+}
+
+.dcrm-marker {
+  background: none;
+  border: none;
+}
+
+/* Agent: coloured badge with initials, heading arrow, live pulse */
+.dcrm-agent {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dcrm-agent__dot {
+  position: relative;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: var(--c);
+  color: #fff;
+  font: 700 11px/30px var(--font-sans);
+  text-align: center;
+  letter-spacing: 0.02em;
+  border: 2.5px solid #fff;
+  box-shadow: 0 2px 6px rgb(16 24 40 / 0.3);
+  transition: transform 150ms ease;
+}
+.dcrm-agent.is-selected .dcrm-agent__dot {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent), 0 4px 10px rgb(16 24 40 / 0.35);
+}
+.dcrm-agent__heading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition: transform 600ms ease;
+}
+.dcrm-agent__heading::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 9px solid var(--c);
+}
+.dcrm-agent.is-live::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 9999px;
+  background: var(--c);
+  opacity: 0.35;
+  animation: dcrm-pulse 2s ease-out infinite;
+}
+@keyframes dcrm-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* Place pin (hub / destination) */
+.dcrm-pin {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--c);
+  transform: rotate(-45deg);
+  border: 2.5px solid #fff;
+  box-shadow: 0 2px 6px rgb(16 24 40 / 0.3);
+}
+.dcrm-pin span {
+  position: absolute;
+  inset: 7px;
+  border-radius: 9999px;
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dcrm-agent.is-live::after {
+    animation: none;
+  }
+  .dcrm-agent__heading,
+  .dcrm-agent__dot {
+    transition: none;
+  }
+}

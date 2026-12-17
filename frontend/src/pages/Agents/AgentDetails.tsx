@@ -26,6 +26,7 @@ import {
 import { agentService } from '../../services/agentService';
 import { collectionService } from '../../services/collectionService';
 import { AddEditAgentModal } from './AddEditAgentModal';
+import { AgentLocationCard } from '../../components/location/AgentLocationCard';
 import type { Agent, CreateAgentInput } from '../../types/agent';
 import type { Delivery } from '../../types/delivery';
 import type { Collection } from '../../types/collection';
@@ -284,20 +285,23 @@ export const AgentDetails: React.FC = () => {
         />
       </div>
 
+      {/* Live location & today's route */}
+      <AgentLocationCard agentId={agent.id} />
+
       {/* Profile Overview Card */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card title="Agent Information" className="md:col-span-1">
           <div className="space-y-3.5 text-xs">
             <div className="flex items-center gap-2.5">
-              <Phone className="w-4 h-4 text-indigo-600" />
+              <Phone className="w-4 h-4 text-brand-600" />
               <span className="font-medium text-slate-900">{agent.phone}</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <Mail className="w-4 h-4 text-indigo-600" />
+              <Mail className="w-4 h-4 text-brand-600" />
               <span className="font-medium text-slate-900">{agent.email}</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <Truck className="w-4 h-4 text-indigo-600" />
+              <Truck className="w-4 h-4 text-brand-600" />
               <span className="font-medium text-slate-900">
                 {agent.vehicleType} ({agent.vehicleNumber})
               </span>

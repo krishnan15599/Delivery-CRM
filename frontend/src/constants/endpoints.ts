@@ -17,6 +17,11 @@ export const API_ENDPOINTS = {
     BASE: '/agents',
     BY_ID: (id: string) => `/agents/${id}`,
     STATUS: (id: string) => `/agents/${id}/status`,
+    /** Live location */
+    LOCATIONS: '/agents/locations',
+    MY_LOCATION: '/agents/me/location',
+    LOCATION: (id: string) => `/agents/${id}/location`,
+    LOCATION_HISTORY: (id: string) => `/agents/${id}/location-history`,
   },
   DELIVERIES: {
     BASE: '/deliveries',
@@ -71,6 +76,7 @@ export const API_ENDPOINTS = {
     INFO: (token: string) => `/track/${token}`,
     CHAT: (token: string) => `/track/${token}/chat`,
     SEND_MESSAGE: (token: string) => `/track/${token}/chat/messages`,
+    LOCATION: (token: string) => `/track/${token}/location`,
   },
 } as const;
 

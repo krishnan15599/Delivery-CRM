@@ -303,14 +303,14 @@ export const Settings: React.FC = () => {
     {
       role: 'Admin',
       icon: ShieldCheck,
-      color: 'bg-blue-50 text-blue-700 border-blue-200',
+      color: 'bg-brand-50 text-brand-700 border-brand-200',
       description: 'Full access to all CRM modules, settlements, agent rosters, and reports.',
       permissions: ['Manage Customers', 'Dispatch Deliveries', 'Settle Cash', 'Create Manager & Agent Accounts', 'System Settings'],
     },
     {
       role: 'Manager',
       icon: UserCheck,
-      color: 'bg-purple-50 text-purple-700 border-purple-200',
+      color: 'bg-sky-50 text-sky-700 border-sky-200',
       description: 'Hub supervision, route dispatching, and field staff management.',
       permissions: ['Manage Customers', 'Dispatch Deliveries', 'Create Agent Accounts', 'Operational Reports'],
     },
@@ -355,9 +355,9 @@ export const Settings: React.FC = () => {
               <div
                 className={`w-14 h-14 rounded-2xl text-white text-lg font-bold flex items-center justify-center shadow-xs ${
                   profile.role === 'Admin'
-                    ? 'bg-blue-600'
+                    ? 'bg-brand-600'
                     : profile.role === 'Manager'
-                    ? 'bg-purple-600'
+                    ? 'bg-sky-600'
                     : 'bg-emerald-600'
                 }`}
               >
@@ -579,9 +579,9 @@ export const Settings: React.FC = () => {
                                 <div
                                   className={`w-7 h-7 rounded-full text-white flex items-center justify-center font-bold text-[10px] shrink-0 ${
                                     p.role === 'Admin'
-                                      ? 'bg-blue-600'
+                                      ? 'bg-brand-600'
                                       : p.role === 'Manager'
-                                      ? 'bg-purple-600'
+                                      ? 'bg-sky-600'
                                       : 'bg-emerald-600'
                                   }`}
                                 >
@@ -597,9 +597,9 @@ export const Settings: React.FC = () => {
                               <span
                                 className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                                   p.role === 'Admin'
-                                    ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                    ? 'bg-brand-50 text-brand-700 border-brand-200'
                                     : p.role === 'Manager'
-                                    ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                    ? 'bg-sky-50 text-sky-700 border-sky-200'
                                     : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 }`}
                               >
@@ -614,7 +614,7 @@ export const Settings: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => openEditStaffModal(p)}
-                                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                                    className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors cursor-pointer"
                                     title="Edit Account"
                                   >
                                     <Edit2 className="w-4 h-4" />

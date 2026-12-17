@@ -251,7 +251,7 @@ export const Collections: React.FC = () => {
           <Button
             variant="ghost"
             size="xs"
-            className="text-indigo-600 hover:text-indigo-800"
+            className="text-brand-600 hover:text-brand-800"
             onClick={(e) => {
               e.stopPropagation();
               setCollectionToSettle(row);
@@ -378,7 +378,8 @@ export const Collections: React.FC = () => {
               setAgentFilter(e.target.value);
               setPage(1);
             }}
-            className="w-40 text-xs"
+            wrapperClassName="w-full sm:w-40"
+            className="text-xs"
             options={[
               { value: '', label: 'All Agents' },
               ...agents.map((a) => ({ value: a.id, label: a.name })),
@@ -391,7 +392,8 @@ export const Collections: React.FC = () => {
               setModeFilter(e.target.value);
               setPage(1);
             }}
-            className="w-36 text-xs"
+            wrapperClassName="w-full sm:w-36"
+            className="text-xs"
             options={[
               { value: 'all', label: 'All Modes' },
               { value: 'Cash', label: 'Cash' },

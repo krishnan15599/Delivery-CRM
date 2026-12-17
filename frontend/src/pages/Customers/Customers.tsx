@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Eye, Edit2, Trash2, Mail, Phone, MapPin } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   PageHeader,
   DataTable,
@@ -21,9 +21,16 @@ export const Customers: React.FC = () => {
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  // ?search= comes from the top-bar search (Ctrl+K)
+  useEffect(() => {
+    setSearch(searchParams.get('search') || '');
+    setPage(1);
+  }, [searchParams]);
 
   // Delete modal state
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
@@ -88,7 +95,7 @@ export const Customers: React.FC = () => {
       sortable: true,
       render: (row) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-full bg-brand-50 text-brand-600 font-bold text-xs flex items-center justify-center shrink-0">
             {row.name.charAt(0)}
           </div>
           <div>
@@ -164,7 +171,7 @@ export const Customers: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(`/customers/${row.id}`)}
-            className="p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+            className="p-1 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded transition-colors"
             title="View Details"
           >
             <Eye className="w-4 h-4" />

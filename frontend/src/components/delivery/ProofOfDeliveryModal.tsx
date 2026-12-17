@@ -105,7 +105,7 @@ export const ProofOfDeliveryModal: React.FC<ProofOfDeliveryModalProps> = ({
         {/* OTP Verification Pill */}
         <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-600 text-white">
+            <div className="p-2.5 rounded-xl bg-brand-600 text-white">
               <KeyRound className="w-5 h-5" />
             </div>
             <div>

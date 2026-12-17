@@ -1,5 +1,7 @@
 import React from 'react';
-import type { Conversation, ParticipantType, SenderRole } from '../../../../types/chat';
+import { CheckCheck } from 'lucide-react';
+import type { Conversation, SenderRole } from '../../../../types/chat';
+import { ChatAvatar, RoleChip } from '../ChatAvatar';
 
 export interface ChatListItemProps {
   conversation: Conversation;
@@ -7,24 +9,6 @@ export interface ChatListItemProps {
   isActive: boolean;
   onSelect: (id: string) => void;
 }
-
-const getInitials = (name: string): string =>
-  name
-    .replace(/\(.*?\)/g, '')
-    .trim()
-    .split(/\s+/)
-    .map((word) => word[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-
-const ROLE_BADGE_MAP: Record<ParticipantType, { label: string; classes: string }> = {
-  admin: { label: 'Admin', classes: 'bg-[#DDF3E7] text-[#1E8E5A]' },
-  manager: { label: 'Manager', classes: 'bg-[#E0EAFB] text-[#2563C9]' },
-  agent: { label: 'Agent', classes: 'bg-[#FCEFCF] text-[#A66A00]' },
-  customer: { label: 'Customer', classes: 'bg-[#E0EAFB] text-[#2563C9]' },
-};
 
 export const ChatListItem: React.FC<ChatListItemProps> = ({
   conversation,
@@ -34,7 +18,6 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
 }) => {
   const hasUnread = conversation.unreadCount > 0;
   const displayName = conversation.participantName.replace(/\s*\(Agent\)\s*$/i, '').trim();
-  const badge = ROLE_BADGE_MAP[conversation.participantType] || ROLE_BADGE_MAP.agent;
   const isSentByMe = Boolean(currentUserRole && conversation.lastMessageRole === currentUserRole);
 
   return (
@@ -42,48 +25,39 @@ export const ChatListItem: React.FC<ChatListItemProps> = ({
       type="button"
       onClick={() => onSelect(conversation.id)}
       aria-current={isActive ? 'true' : undefined}
-      className={`grid grid-cols-[auto_1fr_auto] items-center gap-3 w-full text-left px-2.5 py-[11px] rounded-[12px] transition-colors cursor-pointer ${
-        isActive ? 'bg-[#EAF1F0]' : 'hover:bg-[#F2F5F4]'
+      className={`group relative grid grid-cols-[auto_1fr_auto] items-center gap-3 w-full text-left px-3 py-3 rounded-2xl transition-all duration-200 cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${
+        isActive ? 'bg-brand-50 ring-1 ring-brand-100' : 'hover:bg-canvas active:scale-[0.99]'
       }`}
     >
-      {/* Avatar with online status indicator */}
-      <span className="relative w-[38px] h-[38px] rounded-full bg-[#2B5B62] text-white flex items-center justify-center font-semibold text-[13px] shrink-0">
-        {getInitials(displayName)}
-        {conversation.isOnline && (
-          <span
-            className="absolute right-0 bottom-0 w-[11px] h-[11px] rounded-full bg-[#1E8E5A] border-2 border-white"
-            aria-label="Online"
-          />
-        )}
-      </span>
+      {isActive && (
+        <span aria-hidden="true" className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full bg-brand-600" />
+      )}
 
-      {/* Name & last message preview */}
+      <ChatAvatar name={displayName} isOnline={conversation.isOnline} />
+
       <div className="min-w-0">
-        <div className="font-semibold text-[14px] text-[#10201F] truncate">
-          <span
-            className={`inline-block text-[11px] font-semibold rounded-[6px] px-1.5 mr-1.5 ${badge.classes}`}
-          >
-            {badge.label}
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className={`text-[14px] truncate ${hasUnread ? 'font-bold text-ink' : 'font-semibold text-ink'}`}>
+            {displayName}
           </span>
-          {displayName}
+          <RoleChip role={conversation.participantType} />
         </div>
         <div
-          className={`text-[13px] truncate ${
-            hasUnread ? 'text-[#10201F] font-medium' : 'text-[#5E716F]'
+          className={`flex items-center gap-1 text-[12.5px] mt-0.5 min-w-0 ${
+            hasUnread ? 'text-ink font-medium' : 'text-muted'
           }`}
         >
-          {isSentByMe ? 'You: ' : ''}
-          {conversation.lastMessage || 'Start a conversation'}
+          {isSentByMe && <CheckCheck className="w-3.5 h-3.5 text-brand-500 shrink-0" aria-label="Sent by you" />}
+          <span className="truncate">{conversation.lastMessage || 'Say hello 👋'}</span>
         </div>
       </div>
 
-      {/* Timestamp & unread count */}
-      <div className="flex flex-col items-end gap-1.5 min-w-[34px]">
-        <span className="text-[12px] text-[#5E716F] whitespace-nowrap">
+      <div className="flex flex-col items-end gap-1.5 min-w-[40px] self-start pt-0.5">
+        <span className={`text-[11px] whitespace-nowrap ${hasUnread ? 'text-brand-600 font-semibold' : 'text-subtle'}`}>
           {conversation.lastMessageTime || ''}
         </span>
         {hasUnread && (
-          <span className="bg-[#F2B705] text-[#2A2000] text-[12px] font-semibold rounded-full min-w-[20px] px-1.5 text-center leading-[18px]">
+          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-600 text-white text-[11px] font-bold flex items-center justify-center shadow-[0_3px_8px_-2px_rgb(110_79_224/0.6)] animate-pop-in">
             {conversation.unreadCount}
           </span>
         )}
