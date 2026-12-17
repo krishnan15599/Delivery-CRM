@@ -261,7 +261,7 @@ export const Chat: React.FC = () => {
   };
 
   return (
-    <div className="flex h-full w-full min-w-0 overflow-hidden bg-[#F2F5F4]">
+    <div className="flex h-full w-full min-w-0 overflow-hidden bg-panel">
       <ChatSidebar
         conversations={filteredConversations}
         staffContacts={staffContacts}

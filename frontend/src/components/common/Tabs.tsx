@@ -30,7 +30,7 @@ export const Tabs: React.FC<TabsProps> = ({
     return (
       <div
         className={cn(
-          'inline-flex p-1 bg-slate-100 rounded-xl space-x-1 select-none',
+          'inline-flex p-1 bg-canvas border border-line rounded-xl gap-1 select-none',
           className
         )}
         role="tablist"
@@ -47,11 +47,11 @@ export const Tabs: React.FC<TabsProps> = ({
               disabled={tab.disabled}
               onClick={() => onChange(tab.id)}
               className={cn(
-                'flex items-center gap-2 rounded-lg font-medium transition-all cursor-pointer',
-                size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm',
+                'flex items-center gap-2 rounded-lg font-semibold transition-all cursor-pointer',
+                size === 'sm' ? 'px-3 h-8 text-[12px]' : 'px-4 h-9 text-[13px]',
                 isActive
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900',
+                  ? 'bg-white text-ink shadow-sm'
+                  : 'text-muted hover:text-ink',
                 tab.disabled ? 'opacity-40 cursor-not-allowed' : ''
               )}
             >
@@ -62,8 +62,8 @@ export const Tabs: React.FC<TabsProps> = ({
                   className={cn(
                     'text-[11px] px-1.5 py-0.2 rounded-full font-semibold',
                     isActive
-                      ? 'bg-indigo-50 text-indigo-700'
-                      : 'bg-slate-200 text-slate-600'
+                      ? 'bg-brand-50 text-brand-700'
+                      : 'bg-line text-muted'
                   )}
                 >
                   {tab.count}
@@ -91,11 +91,11 @@ export const Tabs: React.FC<TabsProps> = ({
               disabled={tab.disabled}
               onClick={() => onChange(tab.id)}
               className={cn(
-                'flex items-center gap-2 rounded-lg font-medium transition-colors cursor-pointer',
-                size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm',
+                'flex items-center gap-2 rounded-full font-semibold transition-colors cursor-pointer whitespace-nowrap',
+                size === 'sm' ? 'px-3 h-8 text-[12px]' : 'px-4 h-9 text-[13px]',
                 isActive
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200',
+                  ? 'bg-brand-600 text-white shadow-xs'
+                  : 'bg-white hover:bg-panel text-muted hover:text-ink border border-line',
                 tab.disabled ? 'opacity-40 cursor-not-allowed' : ''
               )}
             >
@@ -105,7 +105,7 @@ export const Tabs: React.FC<TabsProps> = ({
                 <span
                   className={cn(
                     'text-[11px] px-1.5 py-0.2 rounded-full font-semibold',
-                    isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                    isActive ? 'bg-white/20 text-white' : 'bg-canvas text-muted'
                   )}
                 >
                   {tab.count}
@@ -120,8 +120,8 @@ export const Tabs: React.FC<TabsProps> = ({
 
   // Default: underline variant
   return (
-    <div className={cn('border-b border-slate-200 select-none overflow-x-auto', className)}>
-      <nav className="flex space-x-6" role="tablist">
+    <div className={cn('select-none overflow-x-auto max-w-full', className)}>
+      <nav className="inline-flex items-center gap-1 p-1 rounded-xl bg-canvas border border-line" role="tablist">
         {items.map((tab) => {
           const isActive = tab.id === activeTab;
           const IconComp = tab.icon;
@@ -134,11 +134,11 @@ export const Tabs: React.FC<TabsProps> = ({
               disabled={tab.disabled}
               onClick={() => onChange(tab.id)}
               className={cn(
-                'flex items-center gap-2 border-b-2 font-medium transition-colors py-3 px-1 cursor-pointer whitespace-nowrap',
-                size === 'sm' ? 'text-xs' : 'text-sm',
+                'flex items-center gap-2 rounded-lg font-semibold transition-all px-3.5 cursor-pointer whitespace-nowrap',
+                size === 'sm' ? 'h-8 text-[12px]' : 'h-9 text-[13px]',
                 isActive
-                  ? 'border-indigo-600 text-indigo-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300',
+                  ? 'bg-white text-brand-700 shadow-sm'
+                  : 'text-muted hover:text-ink hover:bg-white/60',
                 tab.disabled ? 'opacity-40 cursor-not-allowed' : ''
               )}
             >
@@ -149,8 +149,8 @@ export const Tabs: React.FC<TabsProps> = ({
                   className={cn(
                     'text-[11px] px-2 py-0.5 rounded-full font-semibold',
                     isActive
-                      ? 'bg-indigo-50 text-indigo-700'
-                      : 'bg-slate-100 text-slate-600'
+                      ? 'bg-brand-50 text-brand-700'
+                      : 'bg-line text-muted'
                   )}
                 >
                   {tab.count}

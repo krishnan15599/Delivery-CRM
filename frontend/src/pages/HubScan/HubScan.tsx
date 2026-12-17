@@ -170,7 +170,7 @@ export const HubScan: React.FC = () => {
                 value={trackingInput}
                 onChange={(e) => setTrackingInput(e.target.value)}
                 placeholder="Scan barcode or type Tracking Number (e.g. TRK-...) and press Enter"
-                leftIcon={<ScanBarcode className="w-5 h-5 text-indigo-600" />}
+                leftIcon={<ScanBarcode className="w-5 h-5 text-brand-600" />}
                 className="text-base font-mono py-3"
                 autoFocus
               />
@@ -190,7 +190,7 @@ export const HubScan: React.FC = () => {
               type="checkbox"
               checked={autoReceive}
               onChange={(e) => setAutoReceive(e.target.checked)}
-              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              className="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
             />
             Auto-mark <strong className="text-slate-800">Order Created</strong> parcels as{' '}
             <strong className="text-slate-800">Received at Hub</strong> on scan
@@ -200,7 +200,7 @@ export const HubScan: React.FC = () => {
 
       {/* Active Scanned Parcel Card */}
       {currentDelivery && (
-        <Card className="border-indigo-200 bg-indigo-50/30">
+        <Card className="border-brand-200 bg-brand-50/30">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-3">

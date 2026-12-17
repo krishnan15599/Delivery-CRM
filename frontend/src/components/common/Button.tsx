@@ -26,22 +26,24 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 select-none disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
+      'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-150 outline-none focus-visible:ring-4 select-none disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer active:translate-y-px whitespace-nowrap';
 
     const variants = {
-      primary: 'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white focus:ring-indigo-500/40 shadow-sm',
-      secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-700 focus:ring-slate-300',
-      outline: 'border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 text-slate-700 focus:ring-indigo-500/30 shadow-xs',
-      ghost: 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:ring-slate-200',
-      danger: 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-300 shadow-sm',
-      success: 'bg-emerald-600 hover:bg-emerald-700 text-white focus:ring-emerald-300 shadow-sm',
+      primary:
+        'bg-brand-600 hover:bg-brand-700 text-white focus-visible:ring-brand-200 shadow-[0_1px_2px_rgb(16_24_40/0.08),inset_0_1px_0_rgb(255_255_255/0.14)]',
+      secondary: 'bg-brand-50 hover:bg-brand-100 text-brand-700 focus-visible:ring-brand-100',
+      outline:
+        'border border-line bg-white hover:bg-panel hover:border-line-strong text-ink focus-visible:ring-brand-100 shadow-xs',
+      ghost: 'text-muted hover:text-ink hover:bg-canvas focus-visible:ring-brand-100',
+      danger: 'bg-red-600 hover:bg-red-700 text-white focus-visible:ring-red-200 shadow-xs',
+      success: 'bg-emerald-600 hover:bg-emerald-700 text-white focus-visible:ring-emerald-200 shadow-xs',
     };
 
     const sizes = {
-      xs: 'text-xs px-2.5 py-1.5 gap-1.5',
-      sm: 'text-xs px-3 py-2 gap-1.5',
-      md: 'text-sm px-4 py-2.5 gap-2',
-      lg: 'text-base px-5 py-3 gap-2.5',
+      xs: 'text-[11px] h-7 px-2.5 gap-1.5',
+      sm: 'text-[12px] h-9 px-3.5 gap-1.5',
+      md: 'text-[13px] h-10 px-4 gap-2',
+      lg: 'text-[14px] h-12 px-5 gap-2.5',
     };
 
     return (
@@ -52,9 +54,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isLoading && <Loader2 className="w-4 h-4 animate-spin shrink-0" />}
-        {!isLoading && leftIcon && <span className="shrink-0">{leftIcon}</span>}
+        {!isLoading && leftIcon && <span className="shrink-0 flex">{leftIcon}</span>}
         {children}
-        {!isLoading && rightIcon && <span className="shrink-0">{rightIcon}</span>}
+        {!isLoading && rightIcon && <span className="shrink-0 flex">{rightIcon}</span>}
       </button>
     );
   }

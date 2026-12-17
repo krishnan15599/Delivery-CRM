@@ -220,7 +220,7 @@ export const Dashboard: React.FC = () => {
     if (s.includes('transit') || s.includes('picked')) return 'bg-[#E0EAFB] text-[#2563C9]';
     if (s.includes('pending') || s.includes('assigned')) return 'bg-[#FCEFCF] text-[#A66A00]';
     if (s.includes('fail') || s.includes('return')) return 'bg-[#FADFDF] text-[#C23B3B]';
-    return 'bg-[#F2F5F4] text-[#5E716F]';
+    return 'bg-canvas text-muted';
   };
 
   const getStatusLabel = (status: string) => {
@@ -233,39 +233,48 @@ export const Dashboard: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 max-w-[1280px] mx-auto">
+    <div className="space-y-5 max-w-[1280px] mx-auto">
       {/* ── 1. Hello / Header Section ── */}
-      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-[#DDE5E3] rounded-2xl px-4 py-3.5 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-tight">
-              {greeting}, {user?.name?.split(' ')[0] || 'Admin'}
+      <section className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl px-5 py-5 sm:px-7 sm:py-6 text-white bg-linear-to-br from-brand-500 via-brand-600 to-brand-800 shadow-[0_18px_40px_-18px_rgb(110_79_224/0.65)]">
+        {/* decoration */}
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 w-72 h-72 rounded-full bg-white/10" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-40 -bottom-24 w-56 h-56 rounded-full bg-white/[0.06]" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgb(255_255_255/0.18),transparent_45%)]" />
+
+        <div className="relative">
+          <p className="text-[12px] font-semibold text-white/70 uppercase tracking-[0.12em]">{todayFormatted}</p>
+          <div className="flex items-center gap-2.5 flex-wrap mt-1.5">
+            <h1 className="text-[24px] sm:text-[30px] font-extrabold font-head leading-tight tracking-[-0.03em]">
+              {greeting}, {user?.name?.split(' ')[0] || 'Admin'} 👋
             </h1>
             {isGuest && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#0F2A2E] px-2.5 py-0.5 text-[11px] font-semibold text-[#F2B705]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 ring-1 ring-white/25 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
                 <Sparkles className="w-3 h-3" />
-                Guest Demo ({user?.email})
+                Guest demo
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-[#5E716F] mt-1">
-            {todayFormatted} ·{' '}
+          <p className="text-[13px] text-white/80 mt-1.5">
             {createdCount > 0 ? (
-              <span className="font-medium text-[#A66A00]">
-                {createdCount} deliveries awaiting agent assignment
-              </span>
+              <>
+                <span className="inline-flex items-center rounded-full bg-amber-300 text-amber-950 font-bold px-2 py-0.5 text-[11px] mr-1.5">
+                  {createdCount}
+                </span>
+                {createdCount === 1 ? 'delivery is' : 'deliveries are'} waiting for an agent
+              </>
             ) : (
-              <span>All current deliveries are assigned and on schedule</span>
+              'All deliveries are assigned and on schedule'
             )}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="relative flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={loadDashboardData}
             title="Refresh dashboard data"
-            className="border border-[#DDE5E3] bg-[#F2F5F4]/60 hover:bg-[#F2F5F4] text-[#5E716F] p-2 rounded-xl transition-colors cursor-pointer"
+            aria-label="Refresh dashboard data"
+            className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20 hover:bg-white/20 text-white transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -273,18 +282,18 @@ export const Dashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/customers/add')}
-            className="inline-flex items-center gap-1.5 border border-[#DDE5E3] bg-white hover:bg-[#F2F5F4] text-[#10201F] font-semibold text-xs px-3.5 py-2 rounded-xl transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white/10 ring-1 ring-white/20 hover:bg-white/20 text-white font-semibold text-[12px] transition-colors cursor-pointer"
           >
-            <UserPlus className="w-3.5 h-3.5 text-[#5E716F]" />
+            <UserPlus className="w-4 h-4" />
             <span>Add customer</span>
           </button>
 
           <button
             type="button"
             onClick={() => navigate('/deliveries/new')}
-            className="inline-flex items-center gap-1.5 bg-[#0F2A2E] hover:bg-[#18424A] text-[#F2B705] font-semibold text-xs px-3.5 py-2 rounded-xl transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white hover:bg-brand-50 text-brand-700 font-bold text-[12px] transition-colors cursor-pointer shadow-md"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4" />
             <span>New delivery</span>
           </button>
         </div>
@@ -308,15 +317,15 @@ export const Dashboard: React.FC = () => {
       )}
 
       {/* ── 2. KPIs Section ── */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs hover:border-[#0F2A2E]/25 transition-colors">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#5E716F]">Cash to collect</span>
-            <span className="w-8 h-8 rounded-xl bg-[#FCEFCF] text-[#A66A00] flex items-center justify-center">
+            <span className="text-[12px] font-semibold text-muted">Cash to collect</span>
+            <span className="w-10 h-10 rounded-xl bg-[#FCEFCF] text-[#A66A00] flex items-center justify-center">
               <Wallet className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] mt-2 mb-1 tabular-nums">
+          <div className="text-[26px] font-extrabold text-ink font-head mt-3 mb-1 tabular-nums tracking-tight leading-none">
             ₹{cashToCollect.toLocaleString('en-IN')}
           </div>
           <div className="text-xs font-medium text-[#A66A00]">
@@ -324,14 +333,14 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs hover:border-[#0F2A2E]/25 transition-colors">
+        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#5E716F]">Collected so far</span>
-            <span className="w-8 h-8 rounded-xl bg-[#DDF3E7] text-[#1E8E5A] flex items-center justify-center">
+            <span className="text-[12px] font-semibold text-muted">Collected so far</span>
+            <span className="w-10 h-10 rounded-xl bg-[#DDF3E7] text-[#1E8E5A] flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] mt-2 mb-1 tabular-nums">
+          <div className="text-[26px] font-extrabold text-ink font-head mt-3 mb-1 tabular-nums tracking-tight leading-none">
             ₹{collectedSoFar.toLocaleString('en-IN')}
           </div>
           <div className="text-xs font-medium text-[#1E8E5A]">
@@ -339,29 +348,29 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs hover:border-[#0F2A2E]/25 transition-colors">
+        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#5E716F]">Agents on duty</span>
-            <span className="w-8 h-8 rounded-xl bg-[#E0EAFB] text-[#2563C9] flex items-center justify-center">
+            <span className="text-[12px] font-semibold text-muted">Agents on duty</span>
+            <span className="w-10 h-10 rounded-xl bg-[#E0EAFB] text-[#2563C9] flex items-center justify-center">
               <Users className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] mt-2 mb-1 tabular-nums">
-            {activeAgentsCount} <span className="text-sm font-semibold text-[#5E716F]">of {agents.length}</span>
+          <div className="text-[26px] font-extrabold text-ink font-head mt-3 mb-1 tabular-nums tracking-tight leading-none">
+            {activeAgentsCount} <span className="text-sm font-semibold text-muted">of {agents.length}</span>
           </div>
-          <div className="text-xs font-medium text-[#5E716F]">
+          <div className="text-xs font-medium text-muted">
             {offDutyCount} off duty / inactive
           </div>
         </div>
 
-        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs hover:border-[#0F2A2E]/25 transition-colors">
+        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#5E716F]">Completion rate</span>
-            <span className="w-8 h-8 rounded-xl bg-[#0F2A2E]/10 text-[#0F2A2E] flex items-center justify-center">
+            <span className="text-[12px] font-semibold text-muted">Completion rate</span>
+            <span className="w-10 h-10 rounded-xl bg-brand-600/10 text-brand-600 flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] mt-2 mb-1 tabular-nums">
+          <div className="text-[26px] font-extrabold text-ink font-head mt-3 mb-1 tabular-nums tracking-tight leading-none">
             {successRate}%
           </div>
           <div className="text-xs font-medium text-[#1E8E5A]">
@@ -371,96 +380,96 @@ export const Dashboard: React.FC = () => {
       </section>
 
       {/* ── 3. Signature Pipeline ── */}
-      <section className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs">
+      <section className="bg-white border border-line rounded-2xl p-5 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-base font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
+            <h2 className="text-base font-bold text-ink font-head">
               Today’s delivery flow
             </h2>
-            <p className="text-xs text-[#5E716F]">Live pipeline across all order stages</p>
+            <p className="text-xs text-muted">Live pipeline across all order stages</p>
           </div>
-          <span className="rounded-full bg-[#F2F5F4] border border-[#DDE5E3] px-3 py-1 text-xs font-semibold text-[#10201F]">
+          <span className="rounded-full bg-canvas border border-line px-3 py-1 text-xs font-semibold text-ink">
             {totalCount} total orders
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0">
           {/* Stage 1: Created */}
-          <div className="lg:pr-5 lg:border-r border-[#DDE5E3] lg:border-dashed">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5E716F] mb-1.5">
+          <div className="lg:pr-5 lg:border-r border-line lg:border-dashed">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-muted mb-1.5">
               <Package className="w-3.5 h-3.5 text-[#8AA3A0]" />
               <span>Created</span>
             </div>
-            <div className="text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none tabular-nums">
+            <div className="text-2xl font-bold text-ink font-head leading-none tabular-nums">
               {createdCount}
             </div>
-            <div className="h-2 rounded-full bg-[#F2F5F4] overflow-hidden mt-2.5">
+            <div className="h-2 rounded-full bg-canvas overflow-hidden mt-2.5">
               <div
-                className="h-full rounded-full bg-[#8AA3A0] transition-all duration-300"
+                className="h-full rounded-full bg-brand-400 transition-all duration-300 origin-left animate-bar-grow"
                 style={{ width: `${Math.round((createdCount / maxStageCount) * 100)}%` }}
               />
             </div>
-            <div className="text-xs text-[#5E716F] mt-2">
+            <div className="text-xs text-muted mt-2">
               Waiting to be assigned: {createdCount}
             </div>
           </div>
 
           {/* Stage 2: Assigned */}
-          <div className="lg:px-5 lg:border-r border-[#DDE5E3] lg:border-dashed">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5E716F] mb-1.5">
+          <div className="lg:px-5 lg:border-r border-line lg:border-dashed">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-muted mb-1.5">
               <Clock className="w-3.5 h-3.5 text-[#A66A00]" />
               <span>Assigned</span>
             </div>
-            <div className="text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none tabular-nums">
+            <div className="text-2xl font-bold text-ink font-head leading-none tabular-nums">
               {assignedCount}
             </div>
-            <div className="h-2 rounded-full bg-[#F2F5F4] overflow-hidden mt-2.5">
+            <div className="h-2 rounded-full bg-canvas overflow-hidden mt-2.5">
               <div
-                className="h-full rounded-full bg-[#A66A00] transition-all duration-300"
+                className="h-full rounded-full bg-[#A66A00] transition-all duration-300 origin-left animate-bar-grow"
                 style={{ width: `${Math.round((assignedCount / maxStageCount) * 100)}%` }}
               />
             </div>
-            <div className="text-xs text-[#5E716F] mt-2">
+            <div className="text-xs text-muted mt-2">
               Agent accepted: {assignedCount}
             </div>
           </div>
 
           {/* Stage 3: Out for delivery */}
-          <div className="lg:px-5 lg:border-r border-[#DDE5E3] lg:border-dashed">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5E716F] mb-1.5">
+          <div className="lg:px-5 lg:border-r border-line lg:border-dashed">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-muted mb-1.5">
               <Truck className="w-3.5 h-3.5 text-[#2563C9]" />
               <span>Out for delivery</span>
             </div>
-            <div className="text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none tabular-nums">
+            <div className="text-2xl font-bold text-ink font-head leading-none tabular-nums">
               {inTransitCount}
             </div>
-            <div className="h-2 rounded-full bg-[#F2F5F4] overflow-hidden mt-2.5">
+            <div className="h-2 rounded-full bg-canvas overflow-hidden mt-2.5">
               <div
-                className="h-full rounded-full bg-[#2563C9] transition-all duration-300"
+                className="h-full rounded-full bg-[#2563C9] transition-all duration-300 origin-left animate-bar-grow"
                 style={{ width: `${Math.round((inTransitCount / maxStageCount) * 100)}%` }}
               />
             </div>
-            <div className="text-xs text-[#5E716F] mt-2">
+            <div className="text-xs text-muted mt-2">
               On the road right now: {inTransitCount}
             </div>
           </div>
 
           {/* Stage 4: Delivered */}
           <div className="lg:pl-5">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5E716F] mb-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-muted mb-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#1E8E5A]" />
               <span>Delivered</span>
             </div>
-            <div className="text-2xl font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif] leading-none tabular-nums">
+            <div className="text-2xl font-bold text-ink font-head leading-none tabular-nums">
               {deliveredCount}
             </div>
-            <div className="h-2 rounded-full bg-[#F2F5F4] overflow-hidden mt-2.5">
+            <div className="h-2 rounded-full bg-canvas overflow-hidden mt-2.5">
               <div
-                className="h-full rounded-full bg-[#1E8E5A] transition-all duration-300"
+                className="h-full rounded-full bg-[#1E8E5A] transition-all duration-300 origin-left animate-bar-grow"
                 style={{ width: `${Math.round((deliveredCount / maxStageCount) * 100)}%` }}
               />
             </div>
-            <div className="text-xs text-[#5E716F] mt-2">{successRate}% completed</div>
+            <div className="text-xs text-muted mt-2">{successRate}% completed</div>
           </div>
         </div>
       </section>
@@ -468,15 +477,15 @@ export const Dashboard: React.FC = () => {
       {/* ── 4. Two Columns: Chart & Agents ── */}
       <section className="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4">
         {/* Deliveries this week chart */}
-        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm flex flex-col justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
             <div>
-              <h2 className="text-base font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
+              <h2 className="text-base font-bold text-ink font-head">
                 Deliveries this week
               </h2>
-              <p className="text-xs text-[#5E716F]">Completed vs. pending &amp; failed per day</p>
+              <p className="text-xs text-muted">Completed vs. pending &amp; failed per day</p>
             </div>
-            <div className="flex items-center gap-3 text-xs text-[#5E716F]">
+            <div className="flex items-center gap-3 text-xs text-muted">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-[3px] bg-[#1E8E5A]" /> Delivered
               </span>
@@ -492,12 +501,12 @@ export const Dashboard: React.FC = () => {
           <div className="h-[170px] w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} barCategoryGap="22%">
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#5E716F', fontSize: 12 }} />
+                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#667085', fontSize: 12 }} />
                 <YAxis hide />
                 <Tooltip
                   cursor={{ fill: 'rgba(15,42,46,0.03)' }}
                   contentStyle={{
-                    backgroundColor: '#0F2A2E',
+                    backgroundColor: '#6E4FE0',
                     borderRadius: '10px',
                     border: 'none',
                     color: '#fff',
@@ -513,13 +522,13 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Agents on duty */}
-        <div className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3.5">
             <div>
-              <h2 className="text-base font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
+              <h2 className="text-base font-bold text-ink font-head">
                 Agents on duty
               </h2>
-              <p className="text-xs text-[#5E716F]">Stops completed today</p>
+              <p className="text-xs text-muted">Stops completed today</p>
             </div>
             <button
               type="button"
@@ -535,15 +544,15 @@ export const Dashboard: React.FC = () => {
             {displayAgents.length > 0 ? (
               displayAgents.map((ag) => (
                 <div key={ag.id} className="grid grid-cols-[auto_1fr_auto] gap-2.5 items-center">
-                  <span className="w-8 h-8 rounded-full bg-[#0F2A2E]/5 text-[#0F2A2E] border border-[#DDE5E3] flex items-center justify-center font-semibold text-xs">
+                  <span className="w-8 h-8 rounded-full bg-brand-600/5 text-brand-600 border border-line flex items-center justify-center font-semibold text-xs">
                     {ag.initials}
                   </span>
 
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#10201F] text-xs truncate">{ag.name}</div>
-                    <div className="h-1.5 rounded-full bg-[#F2F5F4] overflow-hidden mt-1.5">
+                    <div className="font-semibold text-ink text-xs truncate">{ag.name}</div>
+                    <div className="h-1.5 rounded-full bg-canvas overflow-hidden mt-1.5">
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${
+                        className={`h-full rounded-full transition-all duration-300 origin-left animate-bar-grow ${
                           ag.pct < 50 ? 'bg-[#A66A00]' : 'bg-[#1E8E5A]'
                         }`}
                         style={{ width: `${ag.pct}%` }}
@@ -551,13 +560,13 @@ export const Dashboard: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="text-xs text-[#5E716F] text-right whitespace-nowrap tabular-nums">
-                    <b className="text-[#10201F]">{ag.completed}</b>/{ag.target}
+                  <div className="text-xs text-muted text-right whitespace-nowrap tabular-nums">
+                    <b className="text-ink">{ag.completed}</b>/{ag.target}
                   </div>
                 </div>
               ))
             ) : (
-              <div className="text-center py-6 text-xs text-[#5E716F]">
+              <div className="text-center py-6 text-xs text-muted">
                 No field agents found.
               </div>
             )}
@@ -566,13 +575,13 @@ export const Dashboard: React.FC = () => {
       </section>
 
       {/* ── 5. Recent Deliveries Table ── */}
-      <section className="bg-white border border-[#DDE5E3] rounded-2xl p-4 shadow-2xs">
+      <section className="bg-white border border-line rounded-2xl p-5 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
           <div>
-            <h2 className="text-base font-bold text-[#10201F] font-['Bricolage_Grotesque',sans-serif]">
+            <h2 className="text-base font-bold text-ink font-head">
               Recent deliveries
             </h2>
-            <p className="text-xs text-[#5E716F]">
+            <p className="text-xs text-muted">
               Showing {filteredDeliveries.slice(0, 7).length} of {deliveries.length} latest orders
             </p>
           </div>
@@ -594,8 +603,8 @@ export const Dashboard: React.FC = () => {
                   onClick={() => setStatusFilter(chip.id)}
                   className={`border rounded-full px-3 py-1 text-xs transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-[#0F2A2E] text-white border-[#0F2A2E] font-medium'
-                      : 'border-[#DDE5E3] text-[#5E716F] hover:bg-[#F2F5F4]'
+                      ? 'bg-brand-600 text-white border-brand-600 font-medium'
+                      : 'border-line text-muted hover:bg-canvas'
                   }`}
                 >
                   {chip.label}
@@ -609,7 +618,7 @@ export const Dashboard: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse min-w-[640px] text-left">
             <thead>
-              <tr className="border-b border-[#DDE5E3] text-xs font-medium text-[#5E716F]">
+              <tr className="border-b border-line text-xs font-medium text-muted">
                 <th className="py-2 px-2.5">Order</th>
                 <th className="py-2 px-2.5">Customer</th>
                 <th className="py-2 px-2.5">Agent</th>
@@ -617,10 +626,10 @@ export const Dashboard: React.FC = () => {
                 <th className="py-2 px-2.5 text-right">To collect</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DDE5E3] text-xs text-[#10201F]">
+            <tbody className="divide-y divide-line text-xs text-ink">
               {filteredDeliveries.length > 0 ? (
                 filteredDeliveries.slice(0, 7).map((d) => (
-                  <tr key={d.id} className="hover:bg-[#F2F5F4]/60 transition-colors">
+                  <tr key={d.id} className="hover:bg-canvas/60 transition-colors">
                     <td className="py-2.5 px-2.5 font-semibold font-mono">
                       <Link
                         to={`/deliveries/${d.id}`}
@@ -631,15 +640,15 @@ export const Dashboard: React.FC = () => {
                     </td>
                     <td className="py-2.5 px-2.5">
                       <div className="font-semibold leading-tight">{d.customerName}</div>
-                      <span className="block text-[11px] text-[#5E716F] truncate max-w-[220px] mt-0.5">
+                      <span className="block text-[11px] text-muted truncate max-w-[220px] mt-0.5">
                         {d.deliveryAddress}
                       </span>
                     </td>
                     <td className="py-2.5 px-2.5">
                       {d.agentName ? (
-                        <span className="text-[#10201F] font-medium">{d.agentName}</span>
+                        <span className="text-ink font-medium">{d.agentName}</span>
                       ) : (
-                        <span className="text-[#5E716F] italic">Not assigned</span>
+                        <span className="text-muted italic">Not assigned</span>
                       )}
                     </td>
                     <td className="py-2.5 px-2.5">
@@ -659,7 +668,7 @@ export const Dashboard: React.FC = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-[#5E716F] text-xs">
+                  <td colSpan={5} className="py-8 text-center text-muted text-xs">
                     No deliveries match. Clear the search or pick another status.
                   </td>
                 </tr>

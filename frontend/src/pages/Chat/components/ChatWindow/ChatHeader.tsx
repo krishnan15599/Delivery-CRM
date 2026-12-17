@@ -1,24 +1,15 @@
 import React, { useState } from 'react';
-import { ChevronLeft, Phone, Languages } from 'lucide-react';
+import { ArrowLeft, Phone, Languages } from 'lucide-react';
 import type { Conversation } from '../../../../types/chat';
 import { useAuth } from '../../../../context/AuthContext';
 import { LANGUAGE_OPTIONS } from '../../../../constants/languages';
+import { Select } from '../../../../components/common';
+import { ChatAvatar } from '../ChatAvatar';
 
 export interface ChatHeaderProps {
   conversation: Conversation;
   onBack: () => void;
 }
-
-const getInitials = (name: string): string =>
-  name
-    .replace(/\(.*?\)/g, '')
-    .trim()
-    .split(/\s+/)
-    .map((word) => word[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 
 const ROLE_SUBTITLE: Record<string, string> = {
   admin: 'Admin',
@@ -45,65 +36,56 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({ conversation, onBack }) 
   };
 
   return (
-    <header className="bg-white border-b border-[#DDE5E3] px-3.5 sm:px-5 py-3 flex items-center gap-3 shrink-0">
-      {/* Mobile Back Button */}
+    <header className="bg-white/85 backdrop-blur-md border-b border-line px-3 sm:px-5 h-[68px] flex items-center gap-3 shrink-0 z-10">
       <button
         type="button"
         onClick={onBack}
         aria-label="Back to chats"
-        className="md:hidden border border-[#DDE5E3] bg-white hover:bg-[#F2F5F4] rounded-[10px] p-2 grid place-items-center text-[#10201F] cursor-pointer"
+        className="md:hidden w-9 h-9 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-canvas cursor-pointer transition-colors"
       >
-        <ChevronLeft className="w-[18px] h-[18px]" />
+        <ArrowLeft className="w-[18px] h-[18px]" />
       </button>
 
-      {/* Avatar */}
-      <span className="relative w-[38px] h-[38px] rounded-full bg-[#2B5B62] text-white flex items-center justify-center font-semibold text-[13px] shrink-0">
-        {getInitials(displayName)}
-        {conversation.isOnline && (
-          <span
-            className="absolute right-0 bottom-0 w-[11px] h-[11px] rounded-full bg-[#1E8E5A] border-2 border-white"
-            aria-label="Online"
-          />
-        )}
-      </span>
+      <ChatAvatar key={conversation.id} name={displayName} isOnline={conversation.isOnline} className="animate-pop-in" />
 
-      {/* Participant Info */}
-      <div className="flex-1 min-w-0">
-        <b className="block font-semibold text-[16px] font-['Bricolage_Grotesque',sans-serif] text-[#10201F] truncate leading-tight">
+      <div key={`info-${conversation.id}`} className="flex-1 min-w-0 animate-fade-in">
+        <div className="font-bold text-[15px] font-head text-ink truncate leading-tight tracking-tight">
           {displayName}
-        </b>
-        <small className="block text-[12px] text-[#5E716F] truncate">
-          {conversation.isOnline ? 'Online now' : 'Offline'} · {roleLabel}
-        </small>
+        </div>
+        <div className="flex items-center gap-1.5 text-[12px] mt-0.5 min-w-0">
+          <span className={conversation.isOnline ? 'text-[#1E8E5A] font-semibold' : 'text-muted'}>
+            {conversation.isOnline ? 'Online' : 'Offline'}
+          </span>
+          <span className="w-1 h-1 rounded-full bg-line-strong shrink-0" />
+          <span className="text-muted truncate">{roleLabel}</span>
+        </div>
       </div>
 
-      {/* Voice Language Preference */}
-      <label className="flex items-center gap-1.5 rounded-[10px] border border-[#DDE5E3] bg-[#F2F5F4] px-2 py-1.5 text-[12px] text-[#10201F]">
-        <Languages className="h-3.5 w-3.5 text-[#0F2A2E] shrink-0" />
-        <select
-          aria-label="Preferred voice language"
-          value={user?.preferredLanguage || 'en'}
-          onChange={handleLanguageChange}
-          disabled={isUpdatingLang}
-          className="bg-transparent text-[12px] font-medium text-[#10201F] outline-none cursor-pointer disabled:opacity-60"
-        >
-          {LANGUAGE_OPTIONS.map((lang) => (
-            <option key={lang.code} value={lang.code}>
-              {lang.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      {/* Voice language for the "Listen" button */}
+      <Select
+        aria-label="Preferred voice language"
+        title="Language used when reading messages aloud"
+        size="sm"
+        wrapperClassName="w-auto shrink-0"
+        className="h-9 rounded-full font-semibold pl-8 pr-7 min-w-[110px]"
+        leftIcon={<Languages className="h-3.5 w-3.5 text-brand-600" />}
+        value={user?.preferredLanguage || 'en'}
+        onChange={handleLanguageChange}
+        disabled={isUpdatingLang}
+        options={LANGUAGE_OPTIONS.map((lang) => ({
+          value: lang.code,
+          label: lang.label,
+        }))}
+      />
 
-      {/* Call Action */}
       {conversation.participantPhone && (
         <a
           href={`tel:${conversation.participantPhone.replace(/\s+/g, '')}`}
           aria-label={`Call ${displayName}`}
           title={conversation.participantPhone}
-          className="border border-[#DDE5E3] bg-white hover:bg-[#F2F5F4] rounded-[10px] p-2 grid place-items-center text-[#10201F] transition-colors"
+          className="w-9 h-9 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-100 flex items-center justify-center hover:bg-emerald-100 hover:scale-105 active:scale-95 transition-all"
         >
-          <Phone className="w-[18px] h-[18px]" />
+          <Phone className="w-4 h-4" />
         </a>
       )}
     </header>

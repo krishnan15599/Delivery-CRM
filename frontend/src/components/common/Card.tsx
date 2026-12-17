@@ -30,8 +30,8 @@ export const Card = ({
   return (
     <div
       className={cn(
-        'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden transition-all',
-        hoverable ? 'hover:shadow-md hover:border-slate-300' : '',
+        'bg-white rounded-2xl border border-line shadow-sm overflow-hidden transition-all',
+        hoverable ? 'hover:shadow-md hover:border-brand-200' : '',
         className
       )}
       {...props}
@@ -39,18 +39,18 @@ export const Card = ({
       {hasHeader && (
         <div
           className={cn(
-            'px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4',
+            'px-5 py-4 border-b border-line flex items-center justify-between gap-4',
             headerClassName
           )}
         >
           <div>
             {title && (
-              <h3 className="text-lg font-semibold text-slate-900 leading-snug">
+              <h3 className="text-[15px] font-bold text-ink leading-snug tracking-tight">
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>
+              <p className="text-[12px] text-muted mt-0.5">{subtitle}</p>
             )}
           </div>
           {action && <div className="flex items-center gap-2 shrink-0">{action}</div>}
@@ -62,7 +62,7 @@ export const Card = ({
       {footer && (
         <div
           className={cn(
-            'px-5 py-3 bg-slate-50/70 border-t border-slate-200 text-xs text-slate-500',
+            'px-5 py-3 bg-panel border-t border-line text-[12px] text-muted',
             footerClassName
           )}
         >

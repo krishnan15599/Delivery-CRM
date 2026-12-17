@@ -46,7 +46,7 @@ export const Deliveries: React.FC = () => {
   const [agents, setAgents] = useState<Agent[]>([]);
 
   // Filter states
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [statusFilter, setStatusFilter] = useState<string>(
     searchParams.get('status') || 'all'
   );
@@ -119,6 +119,9 @@ export const Deliveries: React.FC = () => {
     } else {
       setStatusFilter('all');
     }
+    // ?search= comes from the top-bar search (Ctrl+K)
+    setSearch(searchParams.get('search') || '');
+    setPage(1);
   }, [searchParams]);
 
   useEffect(() => {
@@ -236,7 +239,7 @@ export const Deliveries: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(`/deliveries/${row.id}`)}
-            className="p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+            className="p-1 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded transition-colors"
             title="View Details"
           >
             <Eye className="w-4 h-4" />
@@ -260,7 +263,7 @@ export const Deliveries: React.FC = () => {
     return (
       <div className="space-y-4 pb-12">
         {!isAgent && (
-          <div className="flex items-center justify-between p-3.5 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-900 shadow-2xs">
+          <div className="flex items-center justify-between p-3.5 bg-brand-50 border border-brand-200 rounded-2xl text-xs text-brand-900 shadow-2xs">
             <span className="font-semibold">
               Previewing Rider Mobile View (Showing what delivery riders see on their phones)
             </span>
@@ -478,7 +481,7 @@ export const Deliveries: React.FC = () => {
               }))}
             />
           </FormField>
-          <div className="p-3 bg-blue-50/70 border border-blue-100 rounded-lg text-xs text-blue-900 leading-relaxed">
+          <div className="p-3 bg-brand-50/70 border border-brand-100 rounded-lg text-xs text-brand-900 leading-relaxed">
             All {selectedKeys.length} deliveries will have their status updated to{' '}
             <strong>Assigned</strong>, and timeline logs will be appended for tracking.
           </div>

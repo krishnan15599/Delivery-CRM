@@ -34,7 +34,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {/* Left side: Search and filters */}
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1 shrink-0">
+          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted mr-1 shrink-0">
             <Filter className="w-3.5 h-3.5" />
             <span>Filters:</span>
           </div>
@@ -44,8 +44,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         {/* Right side: Actions / Total count */}
         <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
           {totalResults !== undefined && (
-            <span className="text-xs text-slate-500 hidden md:inline-block">
-              Total: <strong className="font-semibold text-slate-800">{totalResults}</strong>
+            <span className="text-[12px] text-muted hidden md:inline-block">
+              Total: <strong className="font-semibold text-ink">{totalResults}</strong>
             </span>
           )}
           {actions}
@@ -54,20 +54,20 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 
       {/* Active filter badges / chips */}
       {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-          <span className="text-xs text-slate-500">Active filters:</span>
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-line">
+          <span className="text-[12px] text-muted">Active filters:</span>
           {activeFilters.map((filter) => (
             <span
               key={filter.id}
-              className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs px-2.5 py-1 rounded-md"
+              className="inline-flex items-center gap-1.5 bg-brand-50 text-brand-700 border border-brand-100 text-[12px] px-2.5 py-1 rounded-full"
             >
-              <span className="font-medium text-blue-900">{filter.label}:</span>
+              <span className="font-semibold text-brand-800">{filter.label}:</span>
               <span>{filter.value}</span>
               {onRemoveFilter && (
                 <button
                   type="button"
                   onClick={() => onRemoveFilter(filter.id)}
-                  className="hover:bg-blue-100 p-0.5 rounded transition-colors text-blue-600"
+                  className="hover:bg-brand-100 p-0.5 rounded-full transition-colors text-brand-600 cursor-pointer"
                   title="Remove filter"
                 >
                   <X className="w-3 h-3" />
@@ -80,7 +80,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             <button
               type="button"
               onClick={onClearAll}
-              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 transition-colors ml-2"
+              className="inline-flex items-center gap-1 text-[12px] font-medium text-muted hover:text-brand-700 transition-colors ml-2 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset</span>

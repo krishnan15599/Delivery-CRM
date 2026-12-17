@@ -34,7 +34,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   return (
     <section
       aria-label="Conversation"
-      className={`flex-1 flex-col min-w-0 min-h-0 h-full bg-[#F2F5F4] ${
+      className={`flex-1 flex-col min-w-0 min-h-0 h-full bg-panel ${
         isVisibleOnMobile ? 'flex' : 'hidden md:flex'
       }`}
     >

@@ -11,6 +11,7 @@ const {
   httpError,
 } = require('../utils/access');
 const agentService = require('./agentService');
+const locationService = require('./locationService');
 const teamService = require('./teamService');
 const notificationService = require('./notificationService');
 const { emitToTracking } = require('../realtime/socketServer');
@@ -203,6 +204,7 @@ const updateDelivery = async (user, id, input) => {
       p_updated_by: user.name || 'Dispatcher',
     });
     if (rpcErr) throw mapRpcError(rpcErr, `Agent with ID '${newAgentId}' not found.`);
+    locationService.onDeliveryChanged(existing.agent_id, newAgentId);
 
     if (newAgentId) {
       notificationService.notifyAgentOnAssignment(user.organizationId, newAgentId, {
@@ -260,6 +262,9 @@ const updateDeliveryStatus = async (user, id, status, note = null, updatedBy = '
     throw mapRpcError(rpcError);
   }
 
+  // The agent's next GPS fix re-reads which parcels they carry (customer map on/off)
+  locationService.onDeliveryChanged(existing.agent_id, rpcData?.agent_id);
+
   if (rpcData?.tracking_token) {
     emitToTracking(rpcData.tracking_token, 'track:status_updated', {
       trackingNumber: rpcData.tracking_number,
@@ -304,6 +309,7 @@ const bulkAssignDeliveries = async (user, deliveryIds, agentId, updatedBy = 'Dis
   });
 
   if (rpcError) throw mapRpcError(rpcError);
+  locationService.onDeliveryChanged(agentId);
 
   const assignedCount = rpcData?.assignedCount ?? visibleIds.length;
   if (assignedCount > 0) {

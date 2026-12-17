@@ -54,7 +54,7 @@ const typeConfig: Record<
     bg: 'bg-white',
     border: 'border-blue-200',
     text: 'text-slate-800',
-    iconColor: 'text-indigo-600',
+    iconColor: 'text-brand-600',
   },
 };
 

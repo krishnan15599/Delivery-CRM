@@ -22,5 +22,10 @@ const server = app.listen(env.PORT, () => {
 
 initSocketServer(server);
 
+// Delete agent route history older than LOCATION_HISTORY_DAYS (default 30)
+if (isDbConfigured()) {
+  require('./services/locationService').startRetentionJob(env.LOCATION_HISTORY_DAYS);
+}
+
 module.exports = server;
 

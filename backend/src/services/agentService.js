@@ -5,6 +5,7 @@ const { emptyListResult } = require('../utils/emptyResult');
 const { applyAgentScope, canManageTeam, resolveTeamId, httpError } = require('../utils/access');
 const profileService = require('./profileService');
 const teamService = require('./teamService');
+const locationService = require('./locationService');
 
 // Admin: every agent in the business. Manager: agents in their teams. Agent: only themselves.
 
@@ -204,6 +205,10 @@ const updateAgent = async (user, id, input) => {
     }
   }
 
+  if (data && (data.status !== existing.status || data.team_id !== existing.team_id)) {
+    await locationService.onAgentChanged(user.organizationId, data);
+  }
+
   return data;
 };
 
@@ -228,6 +233,9 @@ const updateAgentStatus = async (user, id, status) => {
 
   if (error) throw error;
 
+  // Off duty / blocked: stop showing this agent's position right away
+  if (data) await locationService.onAgentChanged(user.organizationId, data);
+
   return data;
 };
 
@@ -241,7 +249,9 @@ const deleteAgent = async (user, id) => {
     .select();
 
   if (error) throw error;
-  return data && data.length > 0;
+  const deleted = Boolean(data && data.length > 0);
+  if (deleted) locationService.onAgentDeleted(id);
+  return deleted;
 };
 
 module.exports = {

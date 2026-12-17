@@ -22,7 +22,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   const renderIcon = () => {
     if (!icon) {
       return (
-        <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
+        <div className="w-14 h-14 rounded-2xl bg-canvas border border-line flex items-center justify-center text-subtle mb-4">
           <PackageOpen className="w-6 h-6" />
         </div>
       );
@@ -32,7 +32,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     }
     const IconComp = icon as React.ComponentType<{ className?: string }>;
     return (
-      <div className="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600 mb-3">
+      <div className="w-14 h-14 rounded-2xl bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-600 mb-4">
         <IconComp className="w-6 h-6" />
       </div>
     );
@@ -46,9 +46,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       )}
     >
       {renderIcon()}
-      <h3 className="text-base font-semibold text-slate-900 mb-1">{title}</h3>
+      <h3 className="text-[15px] font-bold text-ink mb-1">{title}</h3>
       {description && (
-        <p className="text-sm text-slate-500 mb-5 max-w-sm leading-relaxed">
+        <p className="text-[13px] text-muted mb-5 max-w-sm leading-relaxed">
           {description}
         </p>
       )}

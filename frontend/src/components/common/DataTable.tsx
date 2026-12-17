@@ -187,14 +187,14 @@ export function DataTable<T extends Record<string, any>>({
   return (
     <div
       className={cn(
-        'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col',
+        'bg-white rounded-2xl border border-line shadow-sm overflow-hidden flex flex-col',
         className
       )}
     >
       {/* Bulk action toolbar when items are selected */}
       {selectable && currentSelectedKeys.length > 0 && (
-        <div className="bg-indigo-50/80 px-5 py-2.5 border-b border-indigo-100 flex items-center justify-between transition-all">
-          <span className="text-xs font-semibold text-indigo-700">
+        <div className="bg-brand-50 px-5 py-2.5 border-b border-brand-100 flex items-center justify-between transition-all">
+          <span className="text-xs font-semibold text-brand-700">
             {currentSelectedKeys.length} {currentSelectedKeys.length === 1 ? 'item' : 'items'} selected
           </span>
           {bulkActions && <div className="flex items-center gap-2">{bulkActions}</div>}
@@ -203,8 +203,8 @@ export function DataTable<T extends Record<string, any>>({
 
       {/* Table Container */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-slate-600">
-          <thead className="bg-slate-50/70 text-xs font-semibold uppercase text-slate-500 tracking-wide select-none border-b border-slate-200">
+        <table className="w-full text-left text-[13px] text-muted">
+          <thead className="bg-panel text-[11px] font-semibold uppercase text-muted tracking-[0.06em] select-none border-b border-line">
             <tr>
               {selectable && (
                 <th className="w-12 px-4 py-3.5 text-center">
@@ -215,7 +215,7 @@ export function DataTable<T extends Record<string, any>>({
                       if (el) el.indeterminate = isSomeSelected;
                     }}
                     onChange={handleSelectAll}
-                    className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-600 cursor-pointer"
+                    className="w-4 h-4 rounded accent-brand-600 cursor-pointer"
                   />
                 </th>
               )}
@@ -233,9 +233,9 @@ export function DataTable<T extends Record<string, any>>({
                     key={col.key}
                     style={{ width: col.width }}
                     className={cn(
-                      'px-5 py-3.5 font-semibold text-slate-500',
+                      'px-5 py-3 font-semibold text-muted whitespace-nowrap',
                       alignClass,
-                      col.sortable ? 'cursor-pointer hover:bg-slate-100/70 transition-colors' : '',
+                      col.sortable ? 'cursor-pointer hover:text-ink transition-colors' : '',
                       col.className
                     )}
                     onClick={() => col.sortable && handleSort(col.key)}
@@ -255,9 +255,9 @@ export function DataTable<T extends Record<string, any>>({
                         <span className="text-slate-400">
                           {currentSortCol === col.key ? (
                             currentSortDir === 'asc' ? (
-                              <ArrowUp className="w-3.5 h-3.5 text-indigo-600" />
+                              <ArrowUp className="w-3.5 h-3.5 text-brand-600" />
                             ) : (
-                              <ArrowDown className="w-3.5 h-3.5 text-indigo-600" />
+                              <ArrowDown className="w-3.5 h-3.5 text-brand-600" />
                             )
                           ) : (
                             <ArrowUpDown className="w-3.5 h-3.5" />
@@ -271,7 +271,7 @@ export function DataTable<T extends Record<string, any>>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-line/80">
             {sortedData.length > 0 ? (
               sortedData.map((row, rowIdx) => {
                 const id = getRowId(row);
@@ -283,7 +283,7 @@ export function DataTable<T extends Record<string, any>>({
                     onClick={() => onRowClick?.(row)}
                     className={cn(
                       'transition-colors',
-                      isSelected ? 'bg-indigo-50/40 hover:bg-indigo-50/60' : 'hover:bg-slate-50/70',
+                      isSelected ? 'bg-brand-50/70 hover:bg-brand-50' : 'hover:bg-brand-50/35',
                       onRowClick ? 'cursor-pointer' : ''
                     )}
                   >
@@ -296,7 +296,7 @@ export function DataTable<T extends Record<string, any>>({
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => {}} // handled by click
-                          className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-600 cursor-pointer"
+                          className="w-4 h-4 rounded accent-brand-600 cursor-pointer"
                         />
                       </td>
                     )}
@@ -312,7 +312,7 @@ export function DataTable<T extends Record<string, any>>({
                       return (
                         <td
                           key={col.key}
-                          className={cn('px-5 py-3.5 text-slate-700', alignClass, col.className)}
+                          className={cn('px-5 py-3.5 text-ink/85', alignClass, col.className)}
                         >
                           {col.render ? col.render(row, rowIdx) : row[col.key]}
                         </td>

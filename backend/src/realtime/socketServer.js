@@ -27,6 +27,27 @@ const emitToTracking = (trackingToken, event, payload) => {
   ioInstance.of('/track').to(`track:${trackingToken}`).emit(event, payload);
 };
 
+// Live map rooms: Admins watch the whole business, Managers watch their teams.
+const fleetOrgRoom = (organizationId) => `fleet:org:${organizationId}`;
+const fleetTeamRoom = (organizationId, teamId) => `fleet:team:${organizationId}:${teamId}`;
+
+const fleetRoomsFor = (user) => {
+  if (!user?.organizationId) return [];
+  if (user.role === 'Admin') return [fleetOrgRoom(user.organizationId)];
+  if (user.role === 'Manager') {
+    return (user.teamIds || []).map((teamId) => fleetTeamRoom(user.organizationId, teamId));
+  }
+  return [];
+};
+
+/** Send to everyone watching this agent's business or team (each socket once). */
+const emitToFleet = (organizationId, teamId, event, payload) => {
+  if (!ioInstance || !organizationId) return;
+  const rooms = [fleetOrgRoom(organizationId)];
+  if (teamId) rooms.push(fleetTeamRoom(organizationId, teamId));
+  ioInstance.to(rooms).emit(event, payload);
+};
+
 const authenticateSocket = async (socket, next) => {
   try {
     const rawAuth =
@@ -144,6 +165,33 @@ const initSocketServer = (httpServer) => {
       }
     });
 
+    // ── Live location ─────────────────────────────────────────────────
+    // Admin / Manager dashboards opt in to location traffic (Live Map, details pages)
+    socket.on('fleet:subscribe', (_payload, ack) => {
+      const reply = typeof _payload === 'function' ? _payload : ack;
+      const rooms = fleetRoomsFor(user);
+      if (rooms.length === 0) {
+        return reply?.({ ok: false, error: 'Only Admins and Managers can watch the live map.' });
+      }
+      rooms.forEach((room) => socket.join(room));
+      return reply?.({ ok: true });
+    });
+
+    socket.on('fleet:unsubscribe', () => {
+      fleetRoomsFor(user).forEach((room) => socket.leave(room));
+    });
+
+    // Agent phone -> server: { lat, lng, accuracy, heading, speed, battery, recordedAt } or { points: [...] }
+    socket.on('location:update', async (payload, ack) => {
+      try {
+        const locationService = require('../services/locationService');
+        const result = await locationService.recordAgentLocation(user, payload);
+        ack?.({ ok: true, ...result });
+      } catch (err) {
+        ack?.({ ok: false, status: err.status || 500, error: err.message });
+      }
+    });
+
     socket.on('disconnect', () => {
       const sockets = onlineUsers.get(user.id);
       if (sockets) {
@@ -195,5 +243,7 @@ module.exports = {
   emitToConversation,
   emitToUser,
   emitToTracking,
+  emitToFleet,
+  fleetRoomsFor,
   isUserOnline,
 };

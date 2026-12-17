@@ -42,7 +42,7 @@ export const StatusTimeline: React.FC<StatusTimelineProps> = ({
         let defaultIcon = <CheckCircle2 className="w-4 h-4" />;
 
         if (status === 'current') {
-          iconColor = 'text-indigo-600 bg-indigo-50 ring-4 ring-indigo-50';
+          iconColor = 'text-brand-600 bg-brand-50 ring-4 ring-brand-50';
           defaultIcon = <Clock className="w-4 h-4" />;
         } else if (status === 'failed') {
           iconColor = 'text-rose-600 bg-rose-50 ring-4 ring-rose-50';

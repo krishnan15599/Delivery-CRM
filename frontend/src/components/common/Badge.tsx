@@ -27,10 +27,10 @@ const variantStyles: Record<BadgeVariant, { bg: string; text: string; border: st
     dot: 'bg-slate-400',
   },
   primary: {
-    bg: 'bg-indigo-50',
-    text: 'text-indigo-700',
-    border: 'border-indigo-200',
-    dot: 'bg-indigo-600',
+    bg: 'bg-brand-50',
+    text: 'text-brand-700',
+    border: 'border-brand-200',
+    dot: 'bg-brand-600',
   },
   success: {
     bg: 'bg-green-50',

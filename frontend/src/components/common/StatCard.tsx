@@ -32,11 +32,11 @@ const colorStyles: Record<
     textBadge: 'text-blue-700',
   },
   indigo: {
-    bg: 'hover:border-indigo-300',
-    iconBg: 'bg-indigo-50',
-    iconColor: 'text-indigo-600',
-    badge: 'bg-indigo-50 border-indigo-200',
-    textBadge: 'text-indigo-700',
+    bg: 'hover:border-brand-300',
+    iconBg: 'bg-brand-50',
+    iconColor: 'text-brand-600',
+    badge: 'bg-brand-50 border-brand-200',
+    textBadge: 'text-brand-700',
   },
   emerald: {
     bg: 'hover:border-green-300',
@@ -60,11 +60,11 @@ const colorStyles: Record<
     textBadge: 'text-red-700',
   },
   purple: {
-    bg: 'hover:border-indigo-300',
-    iconBg: 'bg-indigo-50',
-    iconColor: 'text-indigo-600',
-    badge: 'bg-indigo-50 border-indigo-200',
-    textBadge: 'text-indigo-700',
+    bg: 'hover:border-brand-300',
+    iconBg: 'bg-brand-50',
+    iconColor: 'text-brand-600',
+    badge: 'bg-brand-50 border-brand-200',
+    textBadge: 'text-brand-700',
   },
   cyan: {
     bg: 'hover:border-blue-300',
@@ -90,7 +90,7 @@ export const StatCard = ({
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm animate-pulse">
+      <div className="bg-white rounded-2xl p-5 border border-line shadow-sm animate-pulse">
         <div className="flex items-center justify-between mb-3">
           <div className="h-3 bg-slate-200 rounded w-24"></div>
           <div className="w-10 h-10 rounded-xl bg-slate-200"></div>
@@ -105,25 +105,26 @@ export const StatCard = ({
     <div
       onClick={onClick}
       className={cn(
-        'bg-white rounded-xl p-5 border border-slate-200 shadow-sm transition-all',
+        'group relative bg-white rounded-2xl p-5 border border-line shadow-sm transition-all overflow-hidden',
         styles.bg,
-        onClick ? 'cursor-pointer hover:shadow-md active:scale-[0.99]' : '',
+        onClick ? 'cursor-pointer active:scale-[0.99]' : '',
+        'hover:shadow-md hover:-translate-y-0.5',
         className
       )}
     >
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-[12px] font-semibold text-muted">
           {title}
         </span>
         {Icon && (
-          <div className={cn('p-2.5 rounded-xl', styles.iconBg, styles.iconColor)}>
+          <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center ring-1 ring-inset ring-black/[0.03]', styles.iconBg, styles.iconColor)}>
             <Icon className="w-5 h-5" />
           </div>
         )}
       </div>
 
       <div className="flex items-baseline justify-between mt-1">
-        <div className="text-2xl font-bold text-slate-900 tracking-tight">{value}</div>
+        <div className="text-[26px] font-extrabold text-ink tracking-tight leading-none">{value}</div>
         {trend && (
           <div
             className={cn(
@@ -148,7 +149,7 @@ export const StatCard = ({
       </div>
 
       {(subtitle || trend?.period) && (
-        <p className="text-xs text-slate-400 mt-2 truncate">
+        <p className="text-[12px] text-muted mt-2.5 truncate">
           {subtitle || trend?.period}
         </p>
       )}

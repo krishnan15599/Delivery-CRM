@@ -101,19 +101,19 @@ export const PwaInstallProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           onClick={() => setShowInstructions(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-[#DDE5E3] shadow-2xl p-5 space-y-4 text-sm"
+            className="w-full max-w-md bg-white rounded-2xl border border-line shadow-2xl p-5 space-y-4 text-sm"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-[#0F2A2E] text-[#F2B705] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
                   <Download className="w-4.5 h-4.5" />
                 </span>
                 <div>
-                  <h3 className="font-bold text-[#10201F] text-base leading-tight">
+                  <h3 className="font-bold text-ink text-base leading-tight">
                     Install Delivery CRM
                   </h3>
-                  <p className="text-xs text-[#5E716F] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     Add to your home screen for quick access &amp; alerts
                   </p>
                 </div>
@@ -121,7 +121,7 @@ export const PwaInstallProvider: React.FC<{ children: React.ReactNode }> = ({ ch
               <button
                 type="button"
                 onClick={() => setShowInstructions(false)}
-                className="p-1.5 rounded-lg text-[#5E716F] hover:text-[#10201F] hover:bg-[#F2F5F4] cursor-pointer"
+                className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-canvas cursor-pointer"
                 aria-label="Close install instructions"
               >
                 <X className="w-4 h-4" />
@@ -129,41 +129,41 @@ export const PwaInstallProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             </div>
 
             {isIos ? (
-              <div className="space-y-2.5 bg-[#F2F5F4] rounded-xl p-3.5 text-xs text-[#10201F]">
+              <div className="space-y-2.5 bg-canvas rounded-xl p-3.5 text-xs text-ink">
                 <p className="font-semibold flex items-center gap-1.5">
                   <Smartphone className="w-4 h-4 text-[#2563C9]" />
                   On iPhone / iPad (Safari):
                 </p>
-                <ol className="list-decimal list-inside space-y-1.5 text-[#5E716F]">
+                <ol className="list-decimal list-inside space-y-1.5 text-muted">
                   <li>
-                    Tap the <strong className="text-[#10201F] inline-flex items-center gap-1"><Share className="w-3.5 h-3.5" /> Share</strong> button in Safari&apos;s toolbar.
+                    Tap the <strong className="text-ink inline-flex items-center gap-1"><Share className="w-3.5 h-3.5" /> Share</strong> button in Safari&apos;s toolbar.
                   </li>
                   <li>
-                    Scroll down and tap <strong className="text-[#10201F]">Add to Home Screen</strong>.
+                    Scroll down and tap <strong className="text-ink">Add to Home Screen</strong>.
                   </li>
                   <li>
-                    Tap <strong className="text-[#10201F]">Add</strong> in the top-right corner.
+                    Tap <strong className="text-ink">Add</strong> in the top-right corner.
                   </li>
                 </ol>
               </div>
             ) : (
-              <div className="space-y-2.5 bg-[#F2F5F4] rounded-xl p-3.5 text-xs text-[#10201F]">
+              <div className="space-y-2.5 bg-canvas rounded-xl p-3.5 text-xs text-ink">
                 <p className="font-semibold flex items-center gap-1.5">
                   <Smartphone className="w-4 h-4 text-[#2563C9]" />
                   Install from Browser Menu:
                 </p>
-                <ol className="list-decimal list-inside space-y-1.5 text-[#5E716F]">
+                <ol className="list-decimal list-inside space-y-1.5 text-muted">
                   <li>
-                    Tap the browser menu (<strong className="text-[#10201F] inline-flex items-center"><MoreVertical className="w-3.5 h-3.5" /></strong>) in the top-right corner.
+                    Tap the browser menu (<strong className="text-ink inline-flex items-center"><MoreVertical className="w-3.5 h-3.5" /></strong>) in the top-right corner.
                   </li>
                   <li>
-                    Select <strong className="text-[#10201F]">Install app</strong> or <strong className="text-[#10201F]">Add to Home screen</strong>.
+                    Select <strong className="text-ink">Install app</strong> or <strong className="text-ink">Add to Home screen</strong>.
                   </li>
                   <li>
-                    Confirm by tapping <strong className="text-[#10201F]">Install</strong>.
+                    Confirm by tapping <strong className="text-ink">Install</strong>.
                   </li>
                 </ol>
-                <p className="text-[11px] text-[#5E716F] pt-1 border-t border-[#DDE5E3]">
+                <p className="text-[11px] text-muted pt-1 border-t border-line">
                   If you recently uninstalled the app, Chrome may wait briefly before showing the automatic prompt again — using the browser menu works anytime.
                 </p>
               </div>
@@ -172,7 +172,7 @@ export const PwaInstallProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             <button
               type="button"
               onClick={() => setShowInstructions(false)}
-              className="w-full py-2.5 rounded-xl bg-[#0F2A2E] text-white font-semibold text-xs hover:bg-[#18424A] transition-colors cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-xs hover:bg-brand-700 transition-colors cursor-pointer"
             >
               Got it
             </button>
