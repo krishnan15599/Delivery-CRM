@@ -5,6 +5,7 @@ const { SUPPORTED_LANGUAGES } = require('../constants/languages');
 const { validateCreateOrganization } = require('../validators/platformValidator');
 const { validateCreateAgent, VALID_AGENT_STATUSES } = require('../validators/agentValidator');
 const platformService = require('./platformService');
+const profileService = require('./profileService');
 const deliveryService = require('./deliveryService');
 const agentService = require('./agentService');
 const integrationService = require('./integrationService');
@@ -44,13 +45,15 @@ const getSystemInstruction = (user) => {
   if (user.role === 'SuperAdmin') {
     base.push(
       'As SuperAdmin assistant, you can inspect businesses, create new businesses, suspend/activate businesses, and switch which business receives Demo Shop orders.',
-      'Before calling create_business, collect all required details from the user: business name, business code (2-20 uppercase letters/numbers/dashes), first admin name, first admin email, and temporary password (min 8 chars). Never guess missing credentials.'
+      'Before calling create_business, collect all required details from the user: business name, business code (2-20 uppercase letters/numbers/dashes), first admin name, first admin email, optional admin phone, and temporary password (min 8 chars). Never guess missing credentials.',
+      'Do not create a business or admin if the business code, email, or phone number already exists; if a tool reports a duplicate, inform the user clearly.'
     );
   } else if (user.role === 'Admin' || user.role === 'Manager') {
     base.push(
       `You are assisting a business ${user.role}. All tools automatically scope data to their authorized ${user.role === 'Admin' ? 'business' : 'managed teams'}.`,
       'You can summarize deliveries, list deliveries, list agents, assign or reassign deliveries to agents, block/activate/update agent status, create new agents, and send direct chat messages to agents (automatically translated to the agent\'s preferred language).',
-      'Before calling create_agent, make sure you have at least name and phone (and if email is provided, a temporaryPassword of at least 8 characters).'
+      'Before calling create_agent, make sure you have at least name and phone (and if email is provided, a temporaryPassword of at least 8 characters).',
+      'Duplicate emails or phone numbers are not allowed for agents or staff accounts; if create_agent reports an existing email or phone, inform the user clearly and ask for different details.'
     );
   } else if (user.role === 'Agent') {
     base.push(
@@ -493,6 +496,23 @@ const preparePendingAction = async (name, args, user) => {
       });
       if (error) return { error: error.message };
 
+      const existingOrg = await findOrganization({ businessCode: value.code });
+      if (existingOrg) {
+        return { error: `A business with code '${value.code}' already exists.` };
+      }
+
+      try {
+        await profileService.assertUniqueContact({
+          email: value.admin.email,
+          phone: value.admin.phone,
+        });
+      } catch (err) {
+        if (err?.status === 409) {
+          return { error: err.message };
+        }
+        throw err;
+      }
+
       return {
         pendingAction: {
           tool: 'create_business',
@@ -594,6 +614,18 @@ const preparePendingAction = async (name, args, user) => {
         hubLocation: args?.hubLocation,
       });
       if (error) return { error: error.message };
+
+      try {
+        await profileService.assertUniqueContact({
+          email: value.email,
+          phone: value.phone,
+        });
+      } catch (err) {
+        if (err?.status === 409) {
+          return { error: err.message };
+        }
+        throw err;
+      }
 
       return {
         pendingAction: {
@@ -948,5 +980,6 @@ const chat = async ({ user, message, history = [] }) => {
 
 module.exports = {
   chat,
+  preparePendingAction,
   executeConfirmedAction,
 };

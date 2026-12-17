@@ -20,6 +20,7 @@ export interface ChatMessage {
   senderRole: SenderRole;
   text: string;
   timestamp: string;
+  createdAt?: string;
   read: boolean;
 }
 

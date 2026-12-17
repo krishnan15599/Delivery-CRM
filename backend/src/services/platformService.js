@@ -61,8 +61,10 @@ const createOrganization = async ({ name, code, admin }) => {
   if (codeErr) throw codeErr;
   if (codeTaken) throw httpError(409, `A business with code '${code}' already exists.`);
 
-  const emailTaken = await profileService.getProfileByEmail(admin.email);
-  if (emailTaken) throw httpError(409, `A user with email '${admin.email}' already exists.`);
+  await profileService.assertUniqueContact({
+    email: admin.email,
+    phone: admin.phone,
+  });
 
   const now = new Date().toISOString();
   const { data: organization, error: orgErr } = await supabase

@@ -70,6 +70,20 @@ const handleGuestAiChat = async (message: string): Promise<AiChatResponse> => {
   }
 
   if (q.includes('create agent') || q.includes('add agent')) {
+    const sampleEmail = 'arjun.nair@gmail.com';
+    const samplePhone = '+91 98450 77889';
+    const normalizePhone = (p?: string | null) => (p || '').replace(/\D/g, '');
+    const duplicate = agents.find(
+      (a) =>
+        (a.email && a.email.toLowerCase() === sampleEmail) ||
+        (a.phone && normalizePhone(a.phone) === normalizePhone(samplePhone))
+    );
+    if (duplicate) {
+      return {
+        reply: `Cannot create agent: an agent with email '${sampleEmail}' or phone '${samplePhone}' already exists in Guest Demo (${duplicate.name}).`,
+        model: 'guest-demo-ai',
+      };
+    }
     return {
       reply: 'Please confirm if you want me to create a sample delivery agent in Guest Demo:',
       pendingAction: {
@@ -78,8 +92,8 @@ const handleGuestAiChat = async (message: string): Promise<AiChatResponse> => {
         summary: 'Add "Arjun Nair" (+91 98450 77889, Bike, Indiranagar Hub) to Guest Demo.',
         args: {
           name: 'Arjun Nair',
-          phone: '+91 98450 77889',
-          email: 'arjun.nair@gmail.com',
+          phone: samplePhone,
+          email: sampleEmail,
           vehicleType: 'Bike',
           hubLocation: 'Indiranagar Hub',
         },
@@ -119,10 +133,22 @@ export const aiService = {
   ): Promise<AiConfirmResponse> {
     if (isGuestSession()) {
       if (tool === 'create_agent') {
+        const email = String(args.email || 'agent.guest@gmail.com').trim().toLowerCase();
+        const phone = String(args.phone || '+91 98450 00001').trim();
+        const normalizePhone = (p?: string | null) => (p || '').replace(/\D/g, '');
+        const existingAgents = mockStorage.getAgents();
+        const dupEmail = existingAgents.find((a) => a.email && a.email.toLowerCase() === email);
+        if (dupEmail) {
+          throw new Error(`An agent with email '${email}' already exists.`);
+        }
+        const dupPhone = existingAgents.find((a) => a.phone && normalizePhone(a.phone) === normalizePhone(phone));
+        if (dupPhone) {
+          throw new Error(`An agent with phone number '${phone}' already exists.`);
+        }
         const created = await agentService.createAgent({
           name: String(args.name || 'New Agent'),
-          phone: String(args.phone || '+91 98450 00001'),
-          email: String(args.email || 'agent.guest@gmail.com'),
+          phone,
+          email,
           vehicleType: (args.vehicleType as 'Bike' | 'Scooter' | 'Van' | 'Truck') || 'Bike',
           vehicleNumber: 'KA-01-DEMO',
           hubLocation: String(args.hubLocation || 'Indiranagar Hub'),

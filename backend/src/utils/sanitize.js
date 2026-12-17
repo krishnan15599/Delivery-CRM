@@ -39,9 +39,46 @@ const normalizeEndDate = (dateStr) => {
   return str;
 };
 
+const normalizeEmail = (val) => {
+  const str = safeTrim(val);
+  return str ? str.toLowerCase() : null;
+};
+
+const normalizePhone = (val) => {
+  if (val === undefined || val === null) return '';
+  return String(val).trim().replace(/[\s\-().]/g, '').toLowerCase();
+};
+
+const digitsOnly = (val) => String(val || '').replace(/\D/g, '');
+
+/**
+ * Compare two phone strings ignoring formatting and optional country-code prefix
+ * when both numbers have at least 10 digits.
+ */
+const phonesMatch = (a, b) => {
+  const rawA = normalizePhone(a);
+  const rawB = normalizePhone(b);
+  if (!rawA || !rawB) return false;
+  if (rawA === rawB) return true;
+
+  const dA = digitsOnly(a);
+  const dB = digitsOnly(b);
+  if (!dA || !dB) return false;
+  if (dA === dB) return true;
+
+  const minLen = Math.min(dA.length, dB.length);
+  if (minLen >= 10 && (dA.endsWith(dB) || dB.endsWith(dA))) {
+    return true;
+  }
+  return false;
+};
+
 module.exports = {
   sanitizeSearchQuery,
   safeTrim,
   normalizeEndDate,
+  normalizeEmail,
+  normalizePhone,
+  phonesMatch,
 };
 

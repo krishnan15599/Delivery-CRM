@@ -1,6 +1,6 @@
 const { supabase } = require('../config/supabase');
 const { generateId } = require('../utils/idGenerator');
-const { sanitizeSearchQuery } = require('../utils/sanitize');
+const { sanitizeSearchQuery, safeTrim, normalizeEmail, phonesMatch } = require('../utils/sanitize');
 const {
   ROLES,
   isAdmin,
@@ -28,6 +28,72 @@ const getProfileByEmail = async (email) => {
   return data;
 };
 
+/**
+ * Ensure neither email nor phone is already taken by another account (Admin/Manager/Agent)
+ * or field agent record.
+ */
+const assertUniqueContact = async ({ email, phone, excludeProfileId = null, excludeAgentId = null } = {}) => {
+  const cleanEmail = normalizeEmail(email);
+  const cleanPhone = safeTrim(phone);
+
+  if (cleanEmail) {
+    const { data: profileEmails, error: profEmailErr } = await supabase
+      .from('profiles')
+      .select('id, email')
+      .ilike('email', cleanEmail);
+    if (profEmailErr) throw profEmailErr;
+
+    const profileConflict = (profileEmails || []).find((p) => p.id !== excludeProfileId);
+    if (profileConflict) {
+      throw httpError(409, `An account with email '${cleanEmail}' already exists.`);
+    }
+
+    const { data: agentEmails, error: agentEmailErr } = await supabase
+      .from('agents')
+      .select('id, user_id, email')
+      .ilike('email', cleanEmail);
+    if (agentEmailErr) throw agentEmailErr;
+
+    const agentConflict = (agentEmails || []).find(
+      (a) => a.id !== excludeAgentId && (!excludeProfileId || a.user_id !== excludeProfileId)
+    );
+    if (agentConflict) {
+      throw httpError(409, `An agent with email '${cleanEmail}' already exists.`);
+    }
+  }
+
+  if (cleanPhone) {
+    const { data: profilePhones, error: profPhoneErr } = await supabase
+      .from('profiles')
+      .select('id, phone')
+      .not('phone', 'is', null);
+    if (profPhoneErr) throw profPhoneErr;
+
+    const profilePhoneConflict = (profilePhones || []).find(
+      (p) => p.id !== excludeProfileId && phonesMatch(p.phone, cleanPhone)
+    );
+    if (profilePhoneConflict) {
+      throw httpError(409, `An account with phone number '${cleanPhone}' already exists.`);
+    }
+
+    const { data: agentPhones, error: agentPhoneErr } = await supabase
+      .from('agents')
+      .select('id, user_id, phone')
+      .not('phone', 'is', null);
+    if (agentPhoneErr) throw agentPhoneErr;
+
+    const agentPhoneConflict = (agentPhones || []).find(
+      (a) =>
+        a.id !== excludeAgentId &&
+        (!excludeProfileId || a.user_id !== excludeProfileId) &&
+        phonesMatch(a.phone, cleanPhone)
+    );
+    if (agentPhoneConflict) {
+      throw httpError(409, `An agent with phone number '${cleanPhone}' already exists.`);
+    }
+  }
+};
+
 /** supabase-js returns { error } instead of throwing, so check both. */
 const deleteAuthUserQuietly = async (authUserId) => {
   if (!authUserId) return;
@@ -48,10 +114,7 @@ const deleteAuthUserQuietly = async (authUserId) => {
 const createUserAccount = async ({ organizationId, name, email, phone, role, temporaryPassword, avatarUrl, preferredLanguage, id }) => {
   const cleanEmail = email.toLowerCase().trim();
 
-  const existing = await getProfileByEmail(cleanEmail);
-  if (existing) {
-    throw httpError(409, `A user with email '${cleanEmail}' already exists.`);
-  }
+  await assertUniqueContact({ email: cleanEmail, phone });
 
   const { data: authData, error: authErr } = await supabase.auth.admin.createUser({
     email: cleanEmail,
@@ -347,9 +410,12 @@ const updateProfile = async (actor, id, input) => {
     managerTeamIds = [];
   }
 
-  if (emailChanges) {
-    const taken = await getProfileByEmail(newEmail);
-    if (taken && taken.id !== id) throw httpError(409, `A user with email '${newEmail}' already exists.`);
+  if (emailChanges || input.phone !== undefined) {
+    await assertUniqueContact({
+      email: emailChanges ? newEmail : null,
+      phone: input.phone,
+      excludeProfileId: id,
+    });
   }
 
   // ── 2. Login email / password first (most likely to be refused) ─────────
@@ -473,6 +539,7 @@ module.exports = {
   updateOwnPreferredLanguage,
   // internal (used by agent / platform services)
   getProfileByEmail,
+  assertUniqueContact,
   createUserAccount,
   removeUserAccount,
   insertAgentRecord,

@@ -11,6 +11,34 @@ export interface MessageListProps {
   typingUserName: string | null;
 }
 
+const isSameLocalDay = (a: Date, b: Date): boolean =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
+const getDateDividerInfo = (createdAt?: string): { key: string; label: string } | null => {
+  if (!createdAt) return null;
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) return null;
+
+  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const now = new Date();
+  if (isSameLocalDay(d, now)) {
+    return { key, label: 'Today' };
+  }
+
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (isSameLocalDay(d, yesterday)) {
+    return { key, label: 'Yesterday' };
+  }
+
+  const options: Intl.DateTimeFormatOptions =
+    d.getFullYear() === now.getFullYear()
+      ? { day: '2-digit', month: 'short' }
+      : { day: '2-digit', month: 'short', year: 'numeric' };
+  return { key, label: d.toLocaleDateString([], options) };
+};
+
 export const MessageList: React.FC<MessageListProps> = ({
   messages,
   currentUserId,
@@ -60,34 +88,58 @@ export const MessageList: React.FC<MessageListProps> = ({
       className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 flex flex-col bg-panel bg-[radial-gradient(rgb(110_79_224/0.07)_1px,transparent_1px)] [background-size:18px_18px]"
       aria-live="polite"
     >
-      <span className="self-center text-[11px] font-semibold uppercase tracking-[0.08em] text-muted bg-white/90 backdrop-blur border border-line rounded-full px-3 py-1 my-2 shadow-xs">
-        Today
-      </span>
-
       {messages.length === 0 && (
-        <div className="m-auto text-center py-10 animate-fade-in">
-          <div className="text-[34px] mb-2">👋</div>
-          <p className="text-[13px] text-muted">No messages yet. Say hello!</p>
-        </div>
+        <>
+          <span className="self-center text-[11px] font-semibold uppercase tracking-[0.08em] text-muted bg-white/90 backdrop-blur border border-line rounded-full px-3 py-1 my-2 shadow-xs">
+            Today
+          </span>
+          <div className="m-auto text-center py-10 animate-fade-in">
+            <div className="text-[34px] mb-2">👋</div>
+            <p className="text-[13px] text-muted">No messages yet. Say hello!</p>
+          </div>
+        </>
       )}
 
       {messages.map((msg, i) => {
         const mine = isMine(msg);
         const prev = messages[i - 1];
         const next = messages[i + 1];
-        const sameAsPrev = prev && prev.senderId === msg.senderId && isMine(prev) === mine;
-        const sameAsNext = next && next.senderId === msg.senderId && isMine(next) === mine;
+        const dateInfo = getDateDividerInfo(msg.createdAt);
+        const prevDateInfo = prev ? getDateDividerInfo(prev.createdAt) : null;
+        const nextDateInfo = next ? getDateDividerInfo(next.createdAt) : null;
+
+        const showDateDivider =
+          (i === 0 && !dateInfo) ||
+          Boolean(dateInfo && (!prevDateInfo || dateInfo.key !== prevDateInfo.key));
+        const dividerLabel = dateInfo?.label || 'Today';
+
+        const sameDayAsPrev =
+          (!dateInfo && !prevDateInfo) ||
+          Boolean(dateInfo && prevDateInfo && dateInfo.key === prevDateInfo.key);
+        const sameDayAsNext =
+          (!dateInfo && !nextDateInfo) ||
+          Boolean(dateInfo && nextDateInfo && dateInfo.key === nextDateInfo.key);
+
+        const sameAsPrev = prev && sameDayAsPrev && prev.senderId === msg.senderId && isMine(prev) === mine;
+        const sameAsNext = next && sameDayAsNext && next.senderId === msg.senderId && isMine(next) === mine;
+
         return (
-          <MessageBubble
-            key={msg.id}
-            message={msg}
-            isMe={mine}
-            isFirstInGroup={!sameAsPrev}
-            isLastInGroup={!sameAsNext}
-            isSpeaking={speakingId === msg.id}
-            isLoadingAudio={loadingAudioId === msg.id}
-            onSpeak={() => handleSpeakMessage(msg)}
-          />
+          <React.Fragment key={msg.id}>
+            {showDateDivider && (
+              <span className="self-center text-[11px] font-semibold uppercase tracking-[0.08em] text-muted bg-white/90 backdrop-blur border border-line rounded-full px-3 py-1 my-2 shadow-xs">
+                {dividerLabel}
+              </span>
+            )}
+            <MessageBubble
+              message={msg}
+              isMe={mine}
+              isFirstInGroup={!sameAsPrev}
+              isLastInGroup={!sameAsNext}
+              isSpeaking={speakingId === msg.id}
+              isLoadingAudio={loadingAudioId === msg.id}
+              onSpeak={() => handleSpeakMessage(msg)}
+            />
+          </React.Fragment>
         );
       })}
 

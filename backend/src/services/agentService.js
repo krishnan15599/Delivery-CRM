@@ -1,5 +1,5 @@
 const { supabase } = require('../config/supabase');
-const { sanitizeSearchQuery } = require('../utils/sanitize');
+const { sanitizeSearchQuery, phonesMatch } = require('../utils/sanitize');
 const { applyPagination } = require('../utils/pagination');
 const { emptyListResult } = require('../utils/emptyResult');
 const { applyAgentScope, canManageTeam, resolveTeamId, httpError } = require('../utils/access');
@@ -80,6 +80,11 @@ const createAgent = async (user, input) => {
   const resolved = resolveTeamId(user, input.teamId, orgTeams);
   if (resolved.error) throw httpError(resolved.error.status, resolved.error.message);
 
+  await profileService.assertUniqueContact({
+    email: input.email,
+    phone: input.phone,
+  });
+
   let account = null;
   if (input.email) {
     account = await profileService.createUserAccount({
@@ -142,6 +147,16 @@ const updateAgent = async (user, id, input) => {
   const oldEmail = (existing.email || '').toLowerCase().trim();
   const newEmail = input.email ? input.email.toLowerCase().trim() : null;
   const emailChanges = Boolean(newEmail) && newEmail !== oldEmail;
+  const phoneChanges = input.phone !== undefined && !phonesMatch(input.phone, existing.phone);
+
+  if (emailChanges || phoneChanges) {
+    await profileService.assertUniqueContact({
+      email: emailChanges ? newEmail : null,
+      phone: phoneChanges ? input.phone : null,
+      excludeAgentId: id,
+      excludeProfileId: existing.user_id || null,
+    });
+  }
 
   let linkedProfile = null;
   if (existing.user_id) {
@@ -153,13 +168,6 @@ const updateAgent = async (user, id, input) => {
       .maybeSingle();
     if (profErr) throw profErr;
     linkedProfile = prof;
-
-    if (emailChanges) {
-      const taken = await profileService.getProfileByEmail(newEmail);
-      if (taken && taken.id !== existing.user_id) {
-        throw httpError(409, `A user with email '${newEmail}' already exists.`);
-      }
-    }
 
     const authUpdates = {};
     if (emailChanges) {

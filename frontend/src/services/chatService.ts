@@ -23,6 +23,33 @@ const formatTime = (iso?: string | null): string => {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
+const isSameLocalDay = (a: Date, b: Date): boolean =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
+const formatConversationTime = (iso?: string | null): string => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+
+  const now = new Date();
+  if (isSameLocalDay(d, now)) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (isSameLocalDay(d, yesterday)) {
+    return 'Yesterday';
+  }
+
+  const options: Intl.DateTimeFormatOptions =
+    d.getFullYear() === now.getFullYear()
+      ? { day: '2-digit', month: 'short' }
+      : { day: '2-digit', month: 'short', year: 'numeric' };
+  return d.toLocaleDateString([], options);
+};
+
 const mapConversation = (row: Record<string, unknown>): Conversation => ({
   id: String(row.id),
   conversationType: (row.conversation_type as 'delivery' | 'direct_staff') || 'direct_staff',
@@ -33,24 +60,28 @@ const mapConversation = (row: Record<string, unknown>): Conversation => ({
   participantAvatar: (row.participant_avatar as string) || null,
   lastMessage: (row.last_message as string) || null,
   lastMessageRole: ((row.last_message_role as string) || null) as SenderRole | null,
-  lastMessageTime: formatTime((row.last_message_time as string) || (row.updated_at as string)),
+  lastMessageTime: formatConversationTime((row.last_message_time as string) || (row.updated_at as string)),
   unreadCount: Number(row.unread_count || 0),
   isOnline: Boolean(row.is_online),
   relatedDeliveryId: (row.delivery_id as string) || null,
   relatedDeliveryTracking: (row.related_delivery_tracking as string) || null,
 });
 
-const mapMessage = (row: Record<string, unknown>): ChatMessage => ({
-  id: String(row.id),
-  conversationId: String(row.conversation_id),
-  senderId: String(row.sender_profile_id || row.sender_id || ''),
-  senderProfileId: (row.sender_profile_id as string) || null,
-  senderName: String(row.sender_name || 'Staff'),
-  senderRole: ((row.sender_role as string) || 'agent').toLowerCase() as SenderRole,
-  text: String(row.text || ''),
-  timestamp: formatTime((row.created_at as string) || (row.timestamp as string)),
-  read: Boolean(row.read_by_staff ?? row.read),
-});
+const mapMessage = (row: Record<string, unknown>): ChatMessage => {
+  const rawCreatedAt = (row.created_at as string) || (row.timestamp as string) || undefined;
+  return {
+    id: String(row.id),
+    conversationId: String(row.conversation_id),
+    senderId: String(row.sender_profile_id || row.sender_id || ''),
+    senderProfileId: (row.sender_profile_id as string) || null,
+    senderName: String(row.sender_name || 'Staff'),
+    senderRole: ((row.sender_role as string) || 'agent').toLowerCase() as SenderRole,
+    text: String(row.text || ''),
+    timestamp: formatTime(rawCreatedAt),
+    createdAt: rawCreatedAt,
+    read: Boolean(row.read_by_staff ?? row.read),
+  };
+};
 
 export interface TypingEvent {
   conversationId: string;
@@ -191,6 +222,7 @@ class SocketChatService {
         senderRole: 'admin',
         text: input.text,
         timestamp: formatTime(nowIso),
+        createdAt: nowIso,
         read: true,
       };
       mockStorage.setMessages([...mockStorage.getMessages(), newMsg]);
