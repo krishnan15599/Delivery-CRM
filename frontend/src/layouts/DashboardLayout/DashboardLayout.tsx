@@ -117,7 +117,7 @@ const DashboardLayout = () => {
             ) : (
               <div
                 key={location.pathname}
-                className="page-stagger mx-auto w-full max-w-[1480px] px-4 py-5 sm:px-8 sm:pt-7 pb-14"
+                className="page-stagger w-full px-4 py-5 sm:px-8 sm:pt-7 pb-14"
               >
                 <Outlet />
               </div>

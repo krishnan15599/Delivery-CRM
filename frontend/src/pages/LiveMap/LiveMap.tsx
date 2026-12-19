@@ -329,7 +329,7 @@ export const LiveMapPage: React.FC = () => {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-[1480px] min-h-full lg:h-full flex flex-col gap-5 px-4 py-5 sm:px-8 sm:pt-7 pb-8">
+      <div className="w-full min-h-full lg:h-full flex flex-col gap-5 px-4 py-5 sm:px-8 sm:pt-7 pb-8">
         {/* ── Header ───────────────────────────────────────────────── */}
         <header className="animate-rise flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1.5 min-w-0">

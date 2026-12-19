@@ -191,7 +191,7 @@ export const DeliveryDetails: React.FC = () => {
 
   if (loading || !delivery) {
     return (
-      <div className="flex flex-col gap-5 max-w-[1360px] mx-auto w-full pb-12">
+      <div className="flex flex-col gap-5 w-full pb-12">
         <div className="space-y-3">
           <Skeleton className="h-4 w-20" />
           <Skeleton className="h-9 w-72 rounded-xl" />
@@ -275,7 +275,7 @@ export const DeliveryDetails: React.FC = () => {
     .join(', ');
 
   return (
-    <div className="flex flex-col gap-5 max-w-[1360px] mx-auto w-full pb-12">
+    <div className="flex flex-col gap-5 w-full pb-12">
       {/* Header */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2.5 min-w-0">
