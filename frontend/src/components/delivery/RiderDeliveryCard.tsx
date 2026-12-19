@@ -112,9 +112,9 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
           {delivery.customerPhone ? (
             <a
               href={`tel:${delivery.customerPhone}`}
-              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1d68f2] font-bold text-xs transition-colors border border-blue-200/60 active:scale-[0.98]"
+              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-info-ink font-bold text-xs transition-colors border border-blue-200/60 active:scale-[0.98]"
             >
-              <Phone className="w-4 h-4 text-[#1d68f2]" />
+              <Phone className="w-4 h-4 text-info-ink" />
               <span>Call Customer</span>
             </a>
           ) : (
@@ -249,7 +249,7 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
         <button
           type="button"
           onClick={() => navigate(`/deliveries/${delivery.id}`)}
-          className="w-full pt-1 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-[#1d68f2] transition-colors cursor-pointer"
+          className="w-full pt-1 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-info-ink transition-colors cursor-pointer"
         >
           <span>View order timeline & details</span>
           <ChevronRight className="w-3.5 h-3.5" />

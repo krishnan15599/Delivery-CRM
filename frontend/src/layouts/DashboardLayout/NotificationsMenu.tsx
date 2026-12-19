@@ -124,9 +124,9 @@ export const NotificationsMenu: React.FC = () => {
             <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px]">
               <span
                 aria-hidden="true"
-                className="absolute inset-0 rounded-full bg-[#E5484D] animate-ping opacity-60 [animation-iteration-count:3]"
+                className="absolute inset-0 rounded-full bg-lime animate-ping opacity-60 [animation-iteration-count:3]"
               />
-              <span className="relative min-w-[18px] h-[18px] px-1 rounded-full bg-[#E5484D] text-white text-[10px] font-bold flex items-center justify-center leading-none ring-2 ring-white">
+              <span className="relative min-w-[18px] h-[18px] px-1 rounded-full bg-lime text-on-brand text-[10px] font-bold flex items-center justify-center leading-none ring-2 ring-white">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             </span>
@@ -196,7 +196,7 @@ export const NotificationsMenu: React.FC = () => {
                     </button>
                   )}
                   {pushPermission === 'granted' && (
-                    <span className="text-[10px] font-semibold text-[#1E8E5A] bg-[#DDF3E7] px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-semibold text-lime bg-brand-100 px-2 py-0.5 rounded-full">
                       Active
                     </span>
                   )}

@@ -26,17 +26,17 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-150 outline-none focus-visible:ring-4 select-none disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer active:translate-y-px whitespace-nowrap';
+      'inline-flex items-center justify-center font-semibold rounded-xl transition-[background-color,border-color,color,box-shadow,transform] duration-200 outline-none focus-visible:ring-4 select-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:translate-y-px active:scale-[0.98] whitespace-nowrap';
 
     const variants = {
       primary:
-        'bg-brand-600 hover:bg-brand-700 text-white focus-visible:ring-brand-200 shadow-[0_1px_2px_rgb(16_24_40/0.08),inset_0_1px_0_rgb(255_255_255/0.14)]',
-      secondary: 'bg-brand-50 hover:bg-brand-100 text-brand-700 focus-visible:ring-brand-100',
+        'bg-brand-600 hover:bg-brand-800 text-on-brand focus-visible:ring-brand-200 hover:shadow-[0_10px_24px_-12px_rgb(200_240_90/0.55)]',
+      secondary: 'bg-brand-50 hover:bg-brand-100 text-brand-600 border border-brand-200 focus-visible:ring-brand-100',
       outline:
-        'border border-line bg-white hover:bg-panel hover:border-line-strong text-ink focus-visible:ring-brand-100 shadow-xs',
-      ghost: 'text-muted hover:text-ink hover:bg-canvas focus-visible:ring-brand-100',
-      danger: 'bg-red-600 hover:bg-red-700 text-white focus-visible:ring-red-200 shadow-xs',
-      success: 'bg-emerald-600 hover:bg-emerald-700 text-white focus-visible:ring-emerald-200 shadow-xs',
+        'border border-slate-200 bg-surface hover:bg-hover hover:border-line-strong text-ink focus-visible:ring-brand-100',
+      ghost: 'text-muted hover:text-ink hover:bg-raised focus-visible:ring-brand-100',
+      danger: 'bg-danger hover:bg-danger-ink text-on-brand focus-visible:ring-red-200',
+      success: 'bg-lime hover:bg-brand-800 text-on-brand focus-visible:ring-emerald-200',
     };
 
     const sizes = {

@@ -12,6 +12,7 @@ import {
   ScanBarcode,
   Store,
   MapPinned,
+  Bell,
 } from 'lucide-react';
 import type { UserRole } from '../../types/auth';
 
@@ -23,6 +24,8 @@ export interface NavItem {
   roles: UserRole[];
   /** Extra words the command palette matches on */
   keywords?: string;
+  /** Live count shown as a pill on the sidebar link */
+  badge?: 'notifications';
 }
 
 export interface NavGroup {
@@ -35,11 +38,11 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     items: [
       {
-        name: 'Dashboard',
+        name: 'Overview',
         path: '/dashboard',
         icon: LayoutGrid,
         roles: ['Admin', 'Manager'],
-        keywords: 'home overview',
+        keywords: 'home dashboard overview kpi',
       },
     ],
   },
@@ -54,11 +57,11 @@ export const NAV_GROUPS: NavGroup[] = [
         keywords: 'orders shipments parcels tracking',
       },
       {
-        name: 'Live Map',
+        name: 'Fleet map',
         path: '/live-map',
         icon: MapPinned,
         roles: ['Admin', 'Manager'],
-        keywords: 'gps tracking location where riders drivers fleet',
+        keywords: 'live map gps tracking location where riders drivers couriers fleet',
       },
       {
         name: 'Hub Scan',
@@ -73,6 +76,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: MessageSquare,
         roles: ['Admin', 'Manager', 'Agent'],
         keywords: 'messages inbox conversation',
+      },
+      {
+        name: 'Notifications',
+        path: '/notifications',
+        icon: Bell,
+        roles: ['Admin', 'Manager', 'Agent'],
+        keywords: 'alerts activity updates bell',
+        badge: 'notifications',
       },
     ],
   },
@@ -94,11 +105,11 @@ export const NAV_GROUPS: NavGroup[] = [
         keywords: 'shops stores api keys',
       },
       {
-        name: 'Agents',
+        name: 'Couriers',
         path: '/agents',
         icon: Bike,
         roles: ['Admin', 'Manager'],
-        keywords: 'riders drivers fleet staff',
+        keywords: 'agents riders drivers fleet staff',
       },
     ],
   },

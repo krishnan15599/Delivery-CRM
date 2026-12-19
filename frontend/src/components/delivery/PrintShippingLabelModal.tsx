@@ -61,7 +61,7 @@ export const PrintShippingLabelModal: React.FC<PrintShippingLabelModalProps> = (
         {/* Printable Label Paper Card */}
         <div
           id="shipping-label-printable"
-          className="border-2 border-dashed border-slate-400 bg-white p-6 rounded-xl space-y-4 font-mono text-slate-900"
+          className="theme-paper border-2 border-dashed border-slate-400 bg-white p-6 rounded-xl space-y-4 font-mono text-slate-900"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b-2 border-slate-900">

@@ -8,6 +8,7 @@ export type BadgeVariant =
   | 'warning'
   | 'danger'
   | 'info'
+  | 'violet'
   | 'neutral';
 
 export type BadgeSize = 'sm' | 'md' | 'lg';
@@ -19,49 +20,16 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   dotColor?: string;
 }
 
-const variantStyles: Record<BadgeVariant, { bg: string; text: string; border: string; dot: string }> = {
-  default: {
-    bg: 'bg-slate-100',
-    text: 'text-slate-700',
-    border: 'border-slate-200',
-    dot: 'bg-slate-400',
-  },
-  primary: {
-    bg: 'bg-brand-50',
-    text: 'text-brand-700',
-    border: 'border-brand-200',
-    dot: 'bg-brand-600',
-  },
-  success: {
-    bg: 'bg-green-50',
-    text: 'text-green-700',
-    border: 'border-green-200',
-    dot: 'bg-green-600',
-  },
-  warning: {
-    bg: 'bg-amber-50',
-    text: 'text-amber-700',
-    border: 'border-amber-200',
-    dot: 'bg-amber-500',
-  },
-  danger: {
-    bg: 'bg-red-50',
-    text: 'text-red-700',
-    border: 'border-red-200',
-    dot: 'bg-red-600',
-  },
-  info: {
-    bg: 'bg-blue-50',
-    text: 'text-blue-700',
-    border: 'border-blue-200',
-    dot: 'bg-blue-600',
-  },
-  neutral: {
-    bg: 'bg-slate-100',
-    text: 'text-slate-700',
-    border: 'border-slate-200',
-    dot: 'bg-slate-400',
-  },
+/* Design v3 chips: translucent tint + bright text, no border, dot in currentColor */
+const variantStyles: Record<BadgeVariant, string> = {
+  default: 'bg-[rgb(139_152_169/0.16)] text-ink-2',
+  neutral: 'bg-[rgb(139_152_169/0.16)] text-ink-2',
+  primary: 'bg-[rgb(200_240_90/0.12)] text-lime',
+  success: 'bg-[rgb(200_240_90/0.12)] text-lime',
+  warning: 'bg-[rgb(255_159_67/0.15)] text-warn-ink',
+  danger: 'bg-[rgb(255_107_107/0.15)] text-danger-ink',
+  info: 'bg-[rgb(90_180_255/0.14)] text-info-ink',
+  violet: 'bg-[rgb(167_139_250/0.16)] text-violet-ink',
 };
 
 const sizeStyles: Record<BadgeSize, string> = {
@@ -79,25 +47,17 @@ export const Badge = ({
   className = '',
   ...props
 }: BadgeProps) => {
-  const styles = variantStyles[variant] || variantStyles.default;
-
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border transition-colors select-none',
-        styles.bg,
-        styles.text,
-        styles.border,
+        'inline-flex items-center rounded-full whitespace-nowrap transition-colors select-none',
+        variantStyles[variant] || variantStyles.default,
         sizeStyles[size],
         className
       )}
       {...props}
     >
-      {dot && (
-        <span
-          className={cn('w-1.5 h-1.5 rounded-full shrink-0', dotColor || styles.dot)}
-        />
-      )}
+      {dot && <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', dotColor || 'bg-current')} />}
       {children}
     </span>
   );

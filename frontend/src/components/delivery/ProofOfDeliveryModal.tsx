@@ -207,7 +207,7 @@ export const ProofOfDeliveryModal: React.FC<ProofOfDeliveryModalProps> = ({
               onMouseMove={draw}
               onMouseUp={stopDrawing}
               onMouseLeave={stopDrawing}
-              className="w-full h-24 bg-white rounded-lg border border-slate-200 cursor-crosshair shadow-inner"
+              className="theme-paper w-full h-24 bg-white rounded-lg border border-slate-200 cursor-crosshair shadow-inner"
             />
             {!hasSignature && (
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs text-slate-400 italic">

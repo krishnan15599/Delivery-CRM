@@ -539,7 +539,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
                         )}
 
                         {msg.actionState === 'agreed' && (
-                          <p className="mt-2 text-[11px] font-medium text-[#1E8E5A]">
+                          <p className="mt-2 text-[11px] font-medium text-lime">
                             Confirmed
                           </p>
                         )}
@@ -636,7 +636,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
               aria-label="Ask AI Assistant"
               className={`flex-1 rounded-xl border bg-canvas px-3 py-2 text-xs text-ink placeholder-muted outline-none transition-colors focus:bg-white disabled:opacity-60 ${
                 isListening
-                  ? 'border-[#D9383A] focus:border-[#D9383A]'
+                  ? 'border-danger focus:border-danger'
                   : 'border-line focus:border-brand-600'
               }`}
             />
@@ -649,7 +649,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ role }) => {
                 aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
                   isListening
-                    ? 'animate-pulse border-[#D9383A] bg-[#D9383A] text-white'
+                    ? 'animate-pulse border-danger bg-danger text-white'
                     : 'border-line bg-canvas text-brand-600 hover:border-brand-600 hover:bg-white'
                 }`}
               >

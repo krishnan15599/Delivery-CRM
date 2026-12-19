@@ -46,6 +46,7 @@ export const ROLE_ROUTE_PERMISSIONS: Record<UserRole, string[]> = {
     '/live-map',
     '/collections',
     '/chat',
+    '/notifications',
     '/reports',
     '/settings',
     '/components',
@@ -57,12 +58,14 @@ export const ROLE_ROUTE_PERMISSIONS: Record<UserRole, string[]> = {
     '/agents',
     '/live-map',
     '/chat',
+    '/notifications',
     '/reports',
     '/settings',
   ],
   Agent: [
     '/deliveries',
     '/chat',
+    '/notifications',
   ],
 };
 

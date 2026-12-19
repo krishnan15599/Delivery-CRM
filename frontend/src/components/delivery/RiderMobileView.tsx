@@ -231,7 +231,7 @@ export const RiderMobileView: React.FC<RiderMobileViewProps> = ({
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
                   activeTab === 'to_deliver'
-                    ? 'bg-blue-100 text-[#1d68f2]'
+                    ? 'bg-blue-100 text-info-ink'
                     : 'bg-slate-300/80 text-slate-700'
                 }`}
               >

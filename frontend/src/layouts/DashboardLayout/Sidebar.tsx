@@ -2,8 +2,10 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useNotifications } from '../../hooks/queries/useNotificationQueries';
 import { cn } from '../../utils/cn';
 import { SETTINGS_ITEM, canSee, getNavGroupsForRole, isPathActive, type NavItem } from './navConfig';
+import UserMenu from './UserMenu';
 
 export interface SidebarProps {
   /** Desktop only: icon-only rail */
@@ -29,16 +31,11 @@ interface Indicator {
 }
 
 const BrandMark: React.FC<{ className?: string }> = ({ className }) => (
-  <span
-    className={cn(
-      'rounded-xl bg-linear-to-br from-brand-500 via-brand-600 to-brand-800 text-white flex items-center justify-center shrink-0',
-      'shadow-[0_6px_16px_-6px_rgb(110_79_224/0.7),inset_0_1px_0_rgb(255_255_255/0.25)]',
-      className
-    )}
-  >
+  <span className={cn('rounded-[10px] bg-lime text-on-brand flex items-center justify-center shrink-0', className)}>
     <svg
-      className="w-[55%] h-[55%] stroke-[2] fill-none stroke-current"
+      className="w-[58%] h-[58%] fill-none stroke-current"
       viewBox="0 0 24 24"
+      strokeWidth={2.2}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -55,7 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const { pathname } = useLocation();
-  const { role, getDefaultRoute } = useAuth();
+  const { role, user, getDefaultRoute } = useAuth();
   const [tip, setTip] = useState<HoverTip | null>(null);
   const [indicator, setIndicator] = useState<Indicator | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -63,8 +60,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isCollapsed = collapsed && !isMobile;
   const groups = getNavGroupsForRole(role);
   const showSettings = canSee(SETTINGS_ITEM, role);
+  const workspace = role === 'SuperAdmin' ? 'All organizations' : user?.organization?.name;
 
-  // Sliding highlight behind the active link. Re-measured on route change and whenever
+  const { data: notifData } = useNotifications();
+  const badges: Record<NonNullable<NavItem['badge']>, number> = {
+    notifications: notifData?.unreadCount ?? 0,
+  };
+
+  // Sliding lime highlight behind the active link. Re-measured on route change and whenever
   // the list resizes (collapse animation, font load).
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -108,29 +111,51 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const renderLink = (item: NavItem, sliding: boolean) => {
     const Icon = item.icon;
     const active = isPathActive(item.path, pathname);
+    const count = item.badge ? badges[item.badge] : 0;
+    const countLabel = count > 99 ? '99+' : String(count);
     return (
       <NavLink
         key={item.path}
         to={item.path}
         onClick={onCloseMobile}
         data-active={sliding && active ? 'true' : undefined}
-        aria-label={isCollapsed ? item.name : undefined}
+        aria-label={isCollapsed ? (count ? `${item.name}, ${count} unread` : item.name) : undefined}
         {...tipHandlers(item.name)}
         className={cn(
-          'group relative z-10 flex items-center gap-3 rounded-xl h-10 text-[13.5px] transition-colors duration-200 outline-none',
+          'group relative z-10 flex items-center gap-3 rounded-[10px] min-h-11 text-[14px] transition-colors duration-200 outline-none',
           'focus-visible:ring-4 focus-visible:ring-brand-100',
-          isCollapsed ? 'justify-center w-10 mx-auto' : 'px-3',
-          active ? 'text-ink font-semibold' : 'text-muted font-medium hover:text-ink hover:bg-white/55',
-          active && !sliding && 'bg-white shadow-sm ring-1 ring-line'
+          isCollapsed ? 'justify-center w-11 mx-auto' : 'px-3',
+          active ? 'text-on-brand font-semibold' : 'text-[#A3AFBF] font-medium hover:text-ink hover:bg-raised',
+          active && !sliding && 'bg-lime'
         )}
       >
         <Icon
           className={cn(
-            'w-[18px] h-[18px] shrink-0 transition-all duration-200',
-            active ? 'text-brand-600' : 'text-subtle group-hover:text-ink group-hover:scale-110'
+            'w-[18px] h-[18px] shrink-0 transition-transform duration-200',
+            !active && 'group-hover:scale-110'
           )}
         />
-        {!isCollapsed && <span className="truncate">{item.name}</span>}
+        {!isCollapsed && <span className="flex-1 truncate">{item.name}</span>}
+        {count > 0 &&
+          (isCollapsed ? (
+            <span
+              aria-hidden="true"
+              className={cn(
+                'absolute top-1.5 right-1.5 w-2 h-2 rounded-full animate-pop',
+                active ? 'bg-on-brand' : 'bg-lime'
+              )}
+            />
+          ) : (
+            <span
+              key={countLabel}
+              className={cn(
+                'min-w-[22px] h-5 px-1.5 rounded-[10px] text-[11px] font-semibold flex items-center justify-center animate-pop',
+                active ? 'bg-on-brand text-lime' : 'bg-slate-200 text-ink'
+              )}
+            >
+              {countLabel}
+            </span>
+          ))}
       </NavLink>
     );
   };
@@ -139,23 +164,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside
       aria-label="Main navigation"
       className={cn(
-        'group/side relative h-full flex flex-col shrink-0 select-none transition-[width] duration-200 ease-out',
-        isMobile ? 'w-[272px] bg-canvas' : isCollapsed ? 'w-[76px]' : 'w-[240px]'
+        'group/side relative h-full flex flex-col shrink-0 select-none bg-sidebar border-r border-[#1A2330]',
+        'transition-[width] duration-200 ease-out',
+        isMobile ? 'w-[272px]' : isCollapsed ? 'w-[80px]' : 'w-[248px]'
       )}
     >
       {/* ── Logo ── */}
-      <div className={cn('flex items-center h-[64px] shrink-0', isCollapsed ? 'justify-center' : 'px-5')}>
+      <div className={cn('flex items-center shrink-0 pt-6 pb-5', isCollapsed ? 'justify-center' : 'px-6')}>
         <NavLink
           to={getDefaultRoute()}
           onClick={onCloseMobile}
-          className="group/logo flex items-center gap-3 min-w-0 rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+          className="group/logo flex items-center gap-2.5 min-w-0 rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
           aria-label="Delivery CRM home"
           {...tipHandlers('Delivery CRM')}
         >
-          <BrandMark className="w-9 h-9 transition-transform duration-300 group-hover/logo:rotate-[-8deg] group-hover/logo:scale-105" />
+          <BrandMark className="w-[34px] h-[34px] transition-transform duration-300 group-hover/logo:rotate-[-8deg] group-hover/logo:scale-105" />
           {!isCollapsed && (
-            <span className="font-head font-extrabold text-[17px] text-ink tracking-tight truncate">
-              Delivery<span className="text-brand-600">CRM</span>
+            <span className="font-head font-bold text-[18px] text-ink tracking-[-0.02em] truncate">
+              Delivery CRM
             </span>
           )}
         </NavLink>
@@ -164,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="ml-auto w-9 h-9 rounded-xl text-muted hover:text-ink hover:bg-white flex items-center justify-center transition-colors cursor-pointer"
+            className="ml-auto w-10 h-10 rounded-xl text-muted hover:text-ink hover:bg-raised flex items-center justify-center transition-colors cursor-pointer"
             aria-label="Close menu"
           >
             <X className="w-5 h-5" />
@@ -172,9 +198,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
+      {/* ── Workspace ── */}
+      {!isCollapsed && workspace && (
+        <div className="mx-4 mb-4 shrink-0 flex flex-col gap-0.5 min-h-12 justify-center px-3 py-2 rounded-xl bg-[#121A24] border border-slate-200">
+          <span className="text-[11px] text-muted uppercase tracking-[0.08em]">Workspace</span>
+          <span className="text-[14px] font-semibold text-ink truncate">{workspace}</span>
+        </div>
+      )}
+
       {/* ── Links ── */}
       <nav
-        className={cn('flex-1 overflow-y-auto overflow-x-hidden pt-3 pb-2', isCollapsed ? 'px-2' : 'px-4')}
+        className={cn('flex-1 overflow-y-auto overflow-x-hidden pb-2', isCollapsed ? 'px-2' : 'px-4')}
         onScroll={() => setTip(null)}
       >
         <div ref={listRef} className="relative flex flex-col gap-0.5">
@@ -182,8 +216,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span
               aria-hidden="true"
               className={cn(
-                'absolute z-0 rounded-xl bg-white shadow-sm ring-1 ring-line',
-                indicator.instant ? '' : 'transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]'
+                'absolute z-0 rounded-[10px] bg-lime shadow-[0_8px_24px_-10px_rgb(200_240_90/0.6)]',
+                indicator.instant ? '' : 'transition-all duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]'
               )}
               style={{
                 top: indicator.top,
@@ -203,11 +237,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* ── Bottom ── */}
-      {showSettings && (
-        <div className={cn('shrink-0 pt-2 pb-4', isCollapsed ? 'px-2' : 'px-4')}>
-          {renderLink(SETTINGS_ITEM, false)}
-        </div>
-      )}
+      <div className={cn('shrink-0 pt-2 pb-5 flex flex-col gap-2 border-t border-[#1A2330]', isCollapsed ? 'px-2' : 'px-4')}>
+        {showSettings && renderLink(SETTINGS_ITEM, false)}
+        <UserMenu compact={isCollapsed} />
+      </div>
 
       {/* Collapse toggle on the sidebar edge (desktop) */}
       {!isMobile && onToggleCollapsed && (
@@ -221,8 +254,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           aria-expanded={!isCollapsed}
           title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           className={cn(
-            'absolute top-[22px] -right-3 z-30 w-6 h-6 rounded-full bg-white border border-line shadow-sm',
-            'flex items-center justify-center text-muted hover:text-brand-600 hover:border-brand-200 hover:scale-110',
+            'absolute top-[30px] -right-3 z-30 w-6 h-6 rounded-full bg-raised border border-slate-300',
+            'flex items-center justify-center text-muted hover:text-lime hover:border-lime hover:scale-110',
             'transition-all duration-200 cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100',
             'opacity-0 group-hover/side:opacity-100 focus-visible:opacity-100',
             isCollapsed && 'opacity-100'
@@ -236,10 +269,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isCollapsed && tip && (
         <div
           role="tooltip"
-          className="pointer-events-none fixed left-[84px] z-[60] -translate-y-1/2 animate-fade-in"
+          className="pointer-events-none fixed left-[88px] z-[60] -translate-y-1/2 animate-fade-in"
           style={{ top: tip.top }}
         >
-          <div className="rounded-lg bg-ink px-2.5 py-1.5 text-[12px] font-semibold text-white shadow-lg whitespace-nowrap">
+          <div className="rounded-lg bg-ink px-2.5 py-1.5 text-[12px] font-semibold text-on-brand shadow-lg whitespace-nowrap">
             {tip.label}
           </div>
         </div>

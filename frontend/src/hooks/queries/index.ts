@@ -4,3 +4,4 @@ export * from './useAgentQueries';
 export * from './useCollectionQueries';
 export * from './useProfileQueries';
 
+export * from './useNotificationQueries';
