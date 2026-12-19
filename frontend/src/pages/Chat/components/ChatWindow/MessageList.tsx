@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from '../../../../types/chat';
-import { MessageBubble } from './MessageBubble';
+import { MessageBubble, MESSAGE_RISE } from './MessageBubble';
 import { useAuth } from '../../../../context/AuthContext';
 import { createSpeechController } from '../../../../utils/speechUtils';
-import { ChatAvatar } from '../ChatAvatar';
 
 export interface MessageListProps {
   messages: ChatMessage[];
@@ -38,6 +37,10 @@ const getDateDividerInfo = (createdAt?: string): { key: string; label: string } 
       : { day: '2-digit', month: 'short', year: 'numeric' };
   return { key, label: d.toLocaleDateString([], options) };
 };
+
+/** Day separator pill (design: centred, 11px, panel fill) */
+const DIVIDER =
+  'self-center text-[11px] text-muted px-[10px] py-[4px] rounded-full bg-panel border border-line my-[8px] animate-pop';
 
 export const MessageList: React.FC<MessageListProps> = ({
   messages,
@@ -84,17 +87,17 @@ export const MessageList: React.FC<MessageListProps> = ({
   };
 
   return (
-    <div
-      className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 flex flex-col bg-panel bg-[radial-gradient(rgb(110_79_224/0.07)_1px,transparent_1px)] [background-size:18px_18px]"
-      aria-live="polite"
-    >
+    <div className="flex-1 min-h-0 overflow-y-auto px-[12px] sm:px-[20px] pt-[12px] pb-[20px] flex flex-col" aria-live="polite">
       {messages.length === 0 && (
         <>
-          <span className="self-center text-[11px] font-semibold uppercase tracking-[0.08em] text-muted bg-white/90 backdrop-blur border border-line rounded-full px-3 py-1 my-2 shadow-xs">
-            Today
-          </span>
-          <div className="m-auto text-center py-10 animate-fade-in">
-            <div className="text-[34px] mb-2">👋</div>
+          <span className={DIVIDER}>Today</span>
+          <div className="m-auto text-center py-[40px] flex flex-col items-center gap-[12px] animate-rise">
+            <span
+              className="w-[56px] h-[56px] rounded-2xl bg-panel border border-line flex items-center justify-center text-[26px] animate-pop [animation-delay:200ms]"
+              aria-hidden="true"
+            >
+              👋
+            </span>
             <p className="text-[13px] text-muted">No messages yet. Say hello!</p>
           </div>
         </>
@@ -125,11 +128,7 @@ export const MessageList: React.FC<MessageListProps> = ({
 
         return (
           <React.Fragment key={msg.id}>
-            {showDateDivider && (
-              <span className="self-center text-[11px] font-semibold uppercase tracking-[0.08em] text-muted bg-white/90 backdrop-blur border border-line rounded-full px-3 py-1 my-2 shadow-xs">
-                {dividerLabel}
-              </span>
-            )}
+            {showDateDivider && <span className={DIVIDER}>{dividerLabel}</span>}
             <MessageBubble
               message={msg}
               isMe={mine}
@@ -144,14 +143,13 @@ export const MessageList: React.FC<MessageListProps> = ({
       })}
 
       {typingUserName && (
-        <div className="flex items-end gap-2 mt-3 animate-bubble-in origin-bottom-left">
-          <ChatAvatar name={typingUserName} size="sm" />
-          <div className="bg-white border border-line shadow-xs rounded-[18px] rounded-bl-[6px] px-3.5 py-3 flex items-center gap-1" aria-label={`${typingUserName} is typing`}>
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-typing-dot" />
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-typing-dot [animation-delay:150ms]" />
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-typing-dot [animation-delay:300ms]" />
-          </div>
-          <span className="text-[11px] text-subtle mb-1">{typingUserName} is typing</span>
+        <div className={`flex flex-col items-start gap-[4px] mt-[14px] ${MESSAGE_RISE}`} role="status">
+          <span className="text-[11px] text-muted">{typingUserName} is typing</span>
+          <span className="bg-hover rounded-[4px_14px_14px_14px] px-[14px] py-[12px] flex items-center gap-[4px]" aria-hidden="true">
+            <span className="w-[6px] h-[6px] rounded-full bg-lime animate-typing-dot" />
+            <span className="w-[6px] h-[6px] rounded-full bg-lime animate-typing-dot [animation-delay:150ms]" />
+            <span className="w-[6px] h-[6px] rounded-full bg-lime animate-typing-dot [animation-delay:300ms]" />
+          </span>
         </div>
       )}
 

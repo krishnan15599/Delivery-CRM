@@ -30,31 +30,31 @@ const typeConfig: Record<
 > = {
   success: {
     icon: CheckCircle2,
-    bg: 'bg-white',
+    bg: 'bg-raised',
     border: 'border-emerald-200',
     text: 'text-slate-800',
     iconColor: 'text-emerald-500',
   },
   error: {
     icon: AlertCircle,
-    bg: 'bg-white',
+    bg: 'bg-raised',
     border: 'border-rose-200',
     text: 'text-slate-800',
     iconColor: 'text-rose-500',
   },
   warning: {
     icon: AlertTriangle,
-    bg: 'bg-white',
+    bg: 'bg-raised',
     border: 'border-amber-200',
     text: 'text-slate-800',
     iconColor: 'text-amber-500',
   },
   info: {
     icon: Info,
-    bg: 'bg-white',
+    bg: 'bg-raised',
     border: 'border-blue-200',
     text: 'text-slate-800',
-    iconColor: 'text-brand-600',
+    iconColor: 'text-info',
   },
 };
 
@@ -118,7 +118,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             <div
               key={toast.id}
               className={cn(
-                'pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-lg transition-all animate-in fade-in slide-in-from-bottom-3 duration-200',
+                'pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-xl animate-rise [animation-duration:450ms]',
                 config.bg,
                 config.border
               )}

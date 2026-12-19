@@ -48,6 +48,21 @@ import type {
 import type { Delivery } from '../../types/delivery';
 import type { Collection } from '../../types/collection';
 
+/* Dark chart chrome (design v3) */
+const CHART_TICK = { fontSize: 11, fill: '#8B98A9' };
+const CHART_TOOLTIP = {
+  contentStyle: {
+    background: '#151E29',
+    border: '1px solid #2E3E52',
+    borderRadius: 10,
+    color: '#E6EDF3',
+    fontSize: 12,
+  },
+  labelStyle: { color: '#8B98A9' },
+  itemStyle: { color: '#E6EDF3' },
+  cursor: { fill: 'rgba(139,152,169,0.08)' },
+};
+
 const VALID_REPORT_TABS = ['delivery', 'collection', 'agent', 'customer'];
 
 export const Reports: React.FC = () => {
@@ -318,23 +333,23 @@ export const Reports: React.FC = () => {
                 {deliveryReport?.trends ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={deliveryReport.trends}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e6e8ef" />
-                      <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
-                      <Tooltip />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1C2633" />
+                      <XAxis dataKey="date" tick={CHART_TICK} stroke="#2E3E52" />
+                      <YAxis tick={CHART_TICK} stroke="#2E3E52" />
+                      <Tooltip {...CHART_TOOLTIP} />
                       <Area
                         type="monotone"
                         dataKey="total"
-                        stroke="#6e4fe0"
-                        fill="#6e4fe0"
+                        stroke="#5AB4FF"
+                        fill="#5AB4FF"
                         fillOpacity={0.15}
                         name="Total Orders"
                       />
                       <Area
                         type="monotone"
                         dataKey="delivered"
-                        stroke="#10b981"
-                        fill="#10b981"
+                        stroke="#C8F05A"
+                        fill="#C8F05A"
                         fillOpacity={0.25}
                         name="Delivered"
                       />
@@ -389,20 +404,21 @@ export const Reports: React.FC = () => {
                   <PieChart>
                     <Pie
                       data={[
-                        { name: 'Cash', value: collectionReport?.cashPercentage || 60, color: '#f59e0b' },
-                        { name: 'UPI', value: collectionReport?.upiPercentage || 30, color: '#6e4fe0' },
-                        { name: 'Card', value: collectionReport?.cardPercentage || 10, color: '#10b981' },
+                        { name: 'Cash', value: collectionReport?.cashPercentage || 60, color: '#FF9F43' },
+                        { name: 'UPI', value: collectionReport?.upiPercentage || 30, color: '#5AB4FF' },
+                        { name: 'Card', value: collectionReport?.cardPercentage || 10, color: '#C8F05A' },
                       ]}
                       dataKey="value"
                       innerRadius={45}
                       outerRadius={70}
                       paddingAngle={4}
+                      stroke="#111821"
                     >
-                      <Cell fill="#f59e0b" />
-                      <Cell fill="#6e4fe0" />
-                      <Cell fill="#10b981" />
+                      <Cell fill="#FF9F43" />
+                      <Cell fill="#5AB4FF" />
+                      <Cell fill="#C8F05A" />
                     </Pie>
-                    <Tooltip />
+                    <Tooltip {...CHART_TOOLTIP} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -452,11 +468,11 @@ export const Reports: React.FC = () => {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={agentReports} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e6e8ef" />
-                    <XAxis dataKey="agentName" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Bar dataKey="completed" fill="#6e4fe0" radius={[4, 4, 0, 0]} name="Completed Deliveries" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1C2633" />
+                    <XAxis dataKey="agentName" tick={CHART_TICK} stroke="#2E3E52" />
+                    <YAxis tick={CHART_TICK} stroke="#2E3E52" />
+                    <Tooltip {...CHART_TOOLTIP} />
+                    <Bar dataKey="completed" fill="#C8F05A" radius={[4, 4, 0, 0]} name="Completed Deliveries" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

@@ -26,7 +26,7 @@ export const ChatFilterTabs: React.FC<ChatFilterTabsProps> = ({
 
   return (
     <div
-      className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-0.5 [scrollbar-width:none]"
+      className="flex gap-[4px] overflow-x-auto [scrollbar-width:none]"
       role="group"
       aria-label="Filter chats"
     >
@@ -38,18 +38,15 @@ export const ChatFilterTabs: React.FC<ChatFilterTabsProps> = ({
             type="button"
             aria-pressed={isActive}
             onClick={() => onChangeFilter(tab.key)}
-            className={`inline-flex items-center gap-1.5 h-8 rounded-full px-3.5 text-[12px] font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer active:scale-95 ${
-              isActive
-                ? 'bg-brand-600 text-white shadow-[0_4px_12px_-4px_rgb(110_79_224/0.6)]'
-                : 'bg-canvas text-muted hover:text-ink hover:bg-line/70'
+            className={`flex-1 inline-flex items-center justify-center gap-[6px] min-h-[34px] rounded-lg px-[8px] text-[12px] whitespace-nowrap transition-colors duration-200 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${
+              isActive ? 'bg-hover text-ink font-semibold' : 'text-muted hover:text-ink'
             }`}
           >
             {tab.label}
             {tab.count !== undefined && tab.count > 0 && (
               <span
-                className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${
-                  isActive ? 'bg-white/25 text-white' : 'bg-brand-600 text-white'
-                }`}
+                key={tab.count}
+                className="min-w-[18px] h-[18px] px-[4px] rounded-full bg-lime text-on-brand text-[11px] font-semibold flex items-center justify-center animate-pop"
               >
                 {tab.count}
               </span>

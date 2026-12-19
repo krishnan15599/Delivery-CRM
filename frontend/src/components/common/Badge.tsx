@@ -33,9 +33,9 @@ const variantStyles: Record<BadgeVariant, string> = {
 };
 
 const sizeStyles: Record<BadgeSize, string> = {
-  sm: 'text-[11px] px-2 py-0.5 gap-1 font-medium',
-  md: 'text-xs px-2.5 py-1 gap-1.5 font-medium',
-  lg: 'text-sm px-3 py-1.5 gap-1.5 font-medium',
+  sm: 'text-[11px] px-[8px] py-[2px] gap-[5px] font-medium',
+  md: 'text-[12px] px-[10px] py-[4px] gap-[6px] font-medium',
+  lg: 'text-[13px] px-[12px] py-[5px] gap-[6px] font-medium',
 };
 
 export const Badge = ({
@@ -57,7 +57,7 @@ export const Badge = ({
       )}
       {...props}
     >
-      {dot && <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', dotColor || 'bg-current')} />}
+      {dot && <span className={cn('w-[6px] h-[6px] rounded-full shrink-0', dotColor || 'bg-current')} />}
       {children}
     </span>
   );

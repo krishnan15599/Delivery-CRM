@@ -42,7 +42,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({ compact = false }) => {
         aria-label="Account menu"
         className={
           compact
-            ? 'mx-auto flex w-11 h-11 items-center justify-center rounded-xl hover:bg-raised transition-colors cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100'
+            ? 'mx-auto flex w-[44px] h-[44px] items-center justify-center rounded-xl hover:bg-raised transition-colors cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100'
             : 'w-full flex items-center gap-2.5 p-2 rounded-xl text-left hover:bg-raised transition-colors cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100'
         }
       >

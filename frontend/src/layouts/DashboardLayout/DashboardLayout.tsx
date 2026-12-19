@@ -80,7 +80,7 @@ const DashboardLayout = () => {
   return (
     <PageMetaProvider>
       <LocationSharingProvider>
-      <div className="flex h-dvh bg-canvas font-sans text-[14px] text-ink overflow-hidden">
+      <div className="flex h-app bg-canvas font-sans text-[14px] text-ink overflow-hidden">
         {/* Desktop sidebar */}
         <div className="hidden md:flex h-full shrink-0 relative z-20">
           <Sidebar collapsed={isCollapsed} onToggleCollapsed={toggleCollapsed} />

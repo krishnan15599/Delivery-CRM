@@ -402,6 +402,40 @@
   }
 }
 
+/*
+ * UI scale. On desktop-size screens the whole app renders at 90%, the same as
+ * Chrome's 90% zoom (fixed px sizes from the design included). Phones stay at 100%.
+ * Change --ui-scale here to make everything bigger or smaller.
+ *
+ * `zoom` also shrinks viewport units, so anything that must fill the window height
+ * uses h-app / min-h-app (100dvh divided by the scale) instead of h-screen / h-dvh.
+ */
+:root {
+  --ui-scale: 1;
+}
+@media (min-width: 1024px) {
+  :root {
+    --ui-scale: 0.9;
+  }
+}
+html {
+  zoom: var(--ui-scale);
+}
+@media print {
+  html {
+    zoom: 1;
+  }
+}
+@utility h-app {
+  height: calc(100dvh / var(--ui-scale, 1));
+}
+@utility min-h-app {
+  min-height: calc(100dvh / var(--ui-scale, 1));
+}
+@utility max-h-app {
+  max-height: calc(100dvh / var(--ui-scale, 1));
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 1ms !important;

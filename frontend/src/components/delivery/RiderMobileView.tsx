@@ -130,21 +130,44 @@ export const RiderMobileView: React.FC<RiderMobileViewProps> = ({
     }
   };
 
+  const tabs: { key: typeof activeTab; label: string; count?: number }[] = [
+    { key: 'to_deliver', label: 'To Deliver', count: metrics.toDeliver },
+    { key: 'completed', label: 'Completed', count: metrics.completed },
+    { key: 'all', label: `All (${deliveries.length})` },
+  ];
+
+  const metricTiles = [
+    { label: 'To Deliver', value: String(metrics.toDeliver), icon: Package, tone: 'text-info-ink', dot: 'bg-info' },
+    { label: 'Delivered', value: String(metrics.completed), icon: CheckCircle2, tone: 'text-lime', dot: 'bg-lime' },
+    {
+      label: 'Collect COD',
+      value: `₹${metrics.pendingCOD.toLocaleString()}`,
+      icon: IndianRupee,
+      tone: 'text-warn-ink',
+      dot: 'bg-warn',
+    },
+  ];
+
   return (
     <div className="space-y-4 max-w-4xl mx-auto pb-16">
       {/* 1. Header & Summary Bar */}
-      <div className="bg-linear-to-r from-blue-700 via-blue-600 to-indigo-700 rounded-3xl p-5 text-white shadow-xl shadow-blue-500/15 relative overflow-hidden">
-        {/* Soft background glow */}
-        <div className="absolute -top-12 -right-12 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+      <div className="bg-surface border border-line rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+        {/* Soft lime glow */}
+        <div
+          className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[rgb(200_240_90/0.08)] blur-2xl pointer-events-none"
+          aria-hidden="true"
+        />
 
-        <div className="flex items-center justify-between relative z-10 mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white border border-white/20">
-              <Bike className="w-5 h-5" />
+        <div className="flex items-center justify-between gap-3 relative mb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-[44px] h-[44px] rounded-xl bg-lime text-on-brand flex items-center justify-center shrink-0">
+              <Bike className="w-5 h-5" aria-hidden="true" />
             </div>
-            <div>
-              <h1 className="text-lg font-extrabold tracking-tight">Rider Deliveries</h1>
-              <p className="text-xs text-blue-100 font-medium">Your assigned route for today</p>
+            <div className="min-w-0">
+              <h1 className="font-head text-[20px] sm:text-[22px] font-semibold tracking-[-0.02em] text-ink leading-tight">
+                Rider Deliveries
+              </h1>
+              <p className="text-[12px] text-muted">Your assigned route for today</p>
             </div>
           </div>
 
@@ -153,40 +176,36 @@ export const RiderMobileView: React.FC<RiderMobileViewProps> = ({
             onClick={onRefresh}
             disabled={loading}
             aria-label="Refresh deliveries"
-            className="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition-all text-white border border-white/20 cursor-pointer disabled:opacity-50"
+            className="w-[44px] h-[44px] shrink-0 flex items-center justify-center rounded-xl bg-panel border border-slate-200 text-ink hover:bg-hover hover:border-line-strong active:scale-95 transition-all cursor-pointer disabled:opacity-50 outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
             title="Refresh list"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
 
-        {/* 3 Metric Pills */}
-        <div className="grid grid-cols-3 gap-2.5 relative z-10">
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 text-center">
-            <div className="text-[11px] font-semibold text-blue-100 flex items-center justify-center gap-1">
-              <Package className="w-3 h-3" />
-              <span>To Deliver</span>
+        {/* 3 Metric Tiles */}
+        <div className="grid grid-cols-3 gap-2.5 relative">
+          {metricTiles.map(({ label, value, icon: Icon, tone, dot }, i) => (
+            <div
+              key={label}
+              className="animate-rise bg-panel rounded-xl p-3 border border-line min-w-0"
+              style={{ animationDelay: `${80 + i * 70}ms` }}
+            >
+              <div className={`text-[11px] font-medium flex items-center gap-1.5 ${tone}`}>
+                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{label}</span>
+              </div>
+              <div className="font-head text-[22px] font-semibold text-ink mt-1 leading-none truncate tabular-nums">
+                {value}
+              </div>
+              <span className="mt-2.5 block h-[3px] rounded-sm bg-slate-200 overflow-hidden" aria-hidden="true">
+                <span
+                  className={`block h-full w-full origin-left animate-grow-x ${dot}`}
+                  style={{ animationDelay: `${160 + i * 70}ms` }}
+                />
+              </span>
             </div>
-            <div className="text-xl font-extrabold mt-0.5">{metrics.toDeliver}</div>
-          </div>
-
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 text-center">
-            <div className="text-[11px] font-semibold text-emerald-200 flex items-center justify-center gap-1">
-              <CheckCircle2 className="w-3 h-3 text-emerald-300" />
-              <span>Delivered</span>
-            </div>
-            <div className="text-xl font-extrabold mt-0.5">{metrics.completed}</div>
-          </div>
-
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 text-center">
-            <div className="text-[11px] font-semibold text-amber-200 flex items-center justify-center gap-1">
-              <IndianRupee className="w-3 h-3 text-amber-300" />
-              <span>Collect COD</span>
-            </div>
-            <div className="text-xl font-extrabold mt-0.5 truncate">
-              ₹{metrics.pendingCOD.toLocaleString()}
-            </div>
-          </div>
+          ))}
         </div>
       </div>
 
@@ -194,21 +213,22 @@ export const RiderMobileView: React.FC<RiderMobileViewProps> = ({
       <div className="space-y-3">
         {/* Quick Search */}
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-            <Search className="w-4 h-4" />
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
+            <Search className="w-4 h-4" aria-hidden="true" />
           </div>
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search your deliveries"
             placeholder="Search tracking #, customer name, street..."
-            className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 shadow-2xs font-medium"
+            className="w-full h-[44px] pl-10 pr-16 bg-panel border border-slate-200 rounded-xl text-[14px] text-ink placeholder:text-subtle transition-colors hover:border-line-strong focus:outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-semibold text-slate-400 hover:text-slate-600"
+              className="absolute inset-y-0 right-0 px-3.5 flex items-center text-[12px] font-semibold text-muted hover:text-ink cursor-pointer"
             >
               Clear
             </button>
@@ -216,76 +236,44 @@ export const RiderMobileView: React.FC<RiderMobileViewProps> = ({
         </div>
 
         {/* Segmented Filter Control */}
-        <div className="flex p-1 bg-slate-200/70 rounded-2xl gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab('to_deliver')}
-            className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === 'to_deliver'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <span>To Deliver</span>
-            {metrics.toDeliver > 0 && (
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                  activeTab === 'to_deliver'
-                    ? 'bg-blue-100 text-info-ink'
-                    : 'bg-slate-300/80 text-slate-700'
+        <div role="group" aria-label="Show deliveries" className="seg-tabs flex-nowrap">
+          {tabs.map(({ key, label, count }) => {
+            const on = activeTab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setActiveTab(key)}
+                className={`flex-1 min-h-[44px] px-2 rounded-[9px] text-[13px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${
+                  on ? 'bg-lime text-on-brand font-semibold' : 'text-[#A3AFBF] hover:text-ink font-medium'
                 }`}
               >
-                {metrics.toDeliver}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('completed')}
-            className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === 'completed'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <span>Completed</span>
-            {metrics.completed > 0 && (
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                  activeTab === 'completed'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-slate-300/80 text-slate-700'
-                }`}
-              >
-                {metrics.completed}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('all')}
-            className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === 'all'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <span>All ({deliveries.length})</span>
-          </button>
+                <span className="truncate">{label}</span>
+                {count !== undefined && count > 0 && (
+                  <span
+                    className={`text-[11px] px-1.5 rounded-full font-semibold tabular-nums ${
+                      on ? 'bg-[rgb(10_14_19/0.16)] text-on-brand' : 'bg-slate-200 text-ink-2'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* 3. Deliveries Card List */}
       {loading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-44 w-full rounded-2xl" />
-          <Skeleton className="h-44 w-full rounded-2xl" />
-          <Skeleton className="h-44 w-full rounded-2xl" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Skeleton className="h-64 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
         </div>
       ) : filteredDeliveries.length === 0 ? (
-        <div className="bg-white rounded-3xl p-8 border border-slate-200 text-center shadow-xs">
+        <div className="bg-surface rounded-2xl p-8 border border-line text-center">
           <EmptyState
             title={
               activeTab === 'to_deliver'
@@ -302,7 +290,7 @@ export const RiderMobileView: React.FC<RiderMobileViewProps> = ({
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div key={activeTab} className="list-stagger grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredDeliveries.map((delivery) => (
             <RiderDeliveryCard
               key={delivery.id}
@@ -368,7 +356,7 @@ export const RiderMobileView: React.FC<RiderMobileViewProps> = ({
                 onChange={(e) => setFailureCustomNote(e.target.value)}
                 rows={3}
                 placeholder="e.g. Called customer 3 times, phone switched off at gate..."
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                className="w-full p-3 bg-panel border border-slate-200 rounded-xl text-[13px] text-ink placeholder:text-subtle transition-colors hover:border-line-strong focus:outline-none focus:ring-4 focus:ring-[rgb(255_107_107/0.15)] focus:border-danger"
               />
             </FormField>
           </div>

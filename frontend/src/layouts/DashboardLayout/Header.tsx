@@ -52,7 +52,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenSearch
       <button
         type="button"
         onClick={onToggleMobileMenu}
-        className="md:hidden w-11 h-11 -ml-1 rounded-xl text-muted hover:text-ink hover:bg-raised transition-colors cursor-pointer flex items-center justify-center"
+        className="md:hidden w-[44px] h-[44px] -ml-1 rounded-xl text-muted hover:text-ink hover:bg-raised transition-colors cursor-pointer flex items-center justify-center"
         aria-label="Open menu"
       >
         <Menu className="w-5 h-5" />
@@ -102,7 +102,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenSearch
         onClick={onOpenSearch}
         aria-label="Search"
         aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
-        className="hidden md:flex items-center gap-2.5 h-11 w-[240px] lg:w-[300px] pl-3.5 pr-2 rounded-xl border border-slate-200 bg-surface text-muted hover:border-line-strong hover:bg-hover transition-colors cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+        className="hidden md:flex items-center gap-2.5 h-[44px] w-[240px] lg:w-[300px] pl-3.5 pr-2 rounded-xl border border-slate-200 bg-surface text-muted hover:border-line-strong hover:bg-hover transition-colors cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
       >
         <Search className="w-4 h-4 shrink-0 text-subtle" />
         <span className="flex-1 text-left text-[14px] truncate">Search tracking, customer, courier</span>
@@ -114,7 +114,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenSearch
         type="button"
         onClick={onOpenSearch}
         aria-label="Search"
-        className="md:hidden w-11 h-11 rounded-xl text-muted hover:text-ink hover:bg-raised transition-colors cursor-pointer flex items-center justify-center"
+        className="md:hidden w-[44px] h-[44px] rounded-xl text-muted hover:text-ink hover:bg-raised transition-colors cursor-pointer flex items-center justify-center"
       >
         <Search className="w-[18px] h-[18px]" />
       </button>

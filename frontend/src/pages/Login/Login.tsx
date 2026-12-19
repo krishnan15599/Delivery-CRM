@@ -107,7 +107,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] lg:h-screen w-full overflow-x-hidden overflow-y-auto lg:overflow-hidden bg-[#f3f0ff] relative flex flex-col items-center justify-center font-sans antialiased selection:bg-brand-600 selection:text-white px-4 py-6 sm:px-8 lg:px-12 lg:py-2">
+    <div className="min-h-app lg:h-app w-full overflow-x-hidden overflow-y-auto lg:overflow-hidden bg-canvas relative flex flex-col items-center justify-center font-sans antialiased selection:bg-brand-600 selection:text-white px-4 py-6 sm:px-8 lg:px-12 lg:py-2">
       {/* Background soft decorative gradient blurs and curves */}
       <div className="absolute top-0 right-0 w-[320px] sm:w-[500px] h-[320px] sm:h-[500px] bg-gradient-to-bl from-orange-400/20 via-brand-400/10 to-transparent rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-[-10%] left-[25%] w-[380px] sm:w-[600px] h-[380px] sm:h-[600px] bg-gradient-to-b from-brand-200/40 via-brand-100/20 to-transparent rounded-full blur-3xl pointer-events-none" />
@@ -118,7 +118,7 @@ export const Login: React.FC = () => {
         {/* Mobile Compact Brand Header (shown only below lg) */}
         <div className="flex lg:hidden flex-col items-center text-center gap-2 select-none">
           <div className="flex items-center gap-2.5">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-[#6e4fe0] to-[#8466ec] flex items-center justify-center text-white shadow-md shadow-brand-500/25">
+            <div className="h-10 w-10 rounded-xl bg-lime flex items-center justify-center text-white shadow-md shadow-[0_10px_24px_-12px_rgb(200_240_90/0.55)]">
               <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
                 <path d="M15 18H9" />
@@ -131,17 +131,17 @@ export const Login: React.FC = () => {
               <span className="text-xl font-extrabold tracking-tight text-slate-900">
                 Delivery
               </span>
-              <span className="text-xl font-extrabold tracking-tight text-[#6e4fe0]">
+              <span className="text-xl font-extrabold tracking-tight text-lime">
                 CRM
               </span>
             </div>
           </div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-600/10 border border-brand-200 text-[11px] font-bold text-[#6e4fe0]">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-600/10 border border-brand-200 text-[11px] font-bold text-lime">
             <Sparkles className="w-3 h-3" />
             <span>AI-Powered Delivery CRM</span>
           </div>
           <p className="text-xs font-medium text-slate-600 max-w-[260px]">
-            Track every <span className="text-[#ff5c00] font-semibold">delivery</span> with built-in AI dispatch &amp; voice assistant.
+            Track every <span className="text-warn font-semibold">delivery</span> with built-in AI dispatch &amp; voice assistant.
           </p>
         </div>
 
@@ -149,7 +149,7 @@ export const Login: React.FC = () => {
         <div className="hidden lg:flex w-full lg:w-[56%] h-full flex-col justify-between self-stretch relative select-none">
           {/* Top Logo */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-[#6e4fe0] to-[#8466ec] flex items-center justify-center text-white shadow-md shadow-brand-500/25">
+            <div className="h-9 w-9 rounded-xl bg-lime flex items-center justify-center text-white shadow-md shadow-[0_10px_24px_-12px_rgb(200_240_90/0.55)]">
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
                 <path d="M15 18H9" />
@@ -162,7 +162,7 @@ export const Login: React.FC = () => {
               <span className="text-lg font-extrabold tracking-tight text-slate-900">
                 Delivery
               </span>
-              <span className="text-lg font-extrabold tracking-tight text-[#6e4fe0]">
+              <span className="text-lg font-extrabold tracking-tight text-lime">
                 CRM
               </span>
             </div>
@@ -170,21 +170,21 @@ export const Login: React.FC = () => {
 
           {/* Headline & Description */}
           <div className="my-auto space-y-3 max-w-xl shrink-0">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-brand-200/80 shadow-2xs text-xs font-bold text-[#6e4fe0]">
-              <Sparkles className="w-3.5 h-3.5 text-[#ff5c00]" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-brand-200/80 shadow-2xs text-xs font-bold text-lime">
+              <Sparkles className="w-3.5 h-3.5 text-warn" />
               <span>AI-Powered Delivery CRM</span>
             </div>
             <div className="relative">
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-slate-950 tracking-tight leading-[1.12]">
-                Track every <span className="text-[#ff5c00]">delivery</span>
+                Track every <span className="text-warn">delivery</span>
                 <br />
                 from dispatch to
                 <br />
                 doorstep.
               </h1>
               {/* Orange swoop under doorstep */}
-              <svg className="w-24 h-2.5 text-[#ff5c00] mt-1" viewBox="0 0 100 12" fill="none">
-                <path d="M2 9C28 2 72 2 98 9" stroke="#ff5c00" strokeWidth="3" strokeLinecap="round" />
+              <svg className="w-24 h-2.5 text-warn mt-1" viewBox="0 0 100 12" fill="none">
+                <path d="M2 9C28 2 72 2 98 9" stroke="#ff9f43" strokeWidth="3" strokeLinecap="round" />
               </svg>
             </div>
 
@@ -285,7 +285,7 @@ export const Login: React.FC = () => {
                     type="email"
                     autoComplete="email"
                     required
-                    className="block w-full pl-10 pr-3.5 py-3 sm:py-2.5 bg-[#faf9ff] border border-slate-200/90 rounded-xl text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6e4fe0]/30 focus:border-[#6e4fe0] focus:bg-white transition-all shadow-2xs"
+                    className="block w-full pl-10 pr-3.5 py-3 sm:py-2.5 bg-panel border border-slate-200/90 rounded-xl text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-lime/30 focus:border-lime focus:bg-surface transition-all shadow-2xs"
                     placeholder="you@company.com"
                   />
                 </div>
@@ -303,7 +303,7 @@ export const Login: React.FC = () => {
                       setForgotEmail(formData.email);
                       setIsForgotOpen(true);
                     }}
-                    className="text-xs font-semibold text-[#6e4fe0] hover:text-brand-700 transition-colors cursor-pointer"
+                    className="text-xs font-semibold text-lime hover:text-brand-700 transition-colors cursor-pointer"
                   >
                     Forgot password?
                   </button>
@@ -318,7 +318,7 @@ export const Login: React.FC = () => {
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
                     required
-                    className="block w-full pl-10 pr-10 py-3 sm:py-2.5 bg-[#faf9ff] border border-slate-200/90 rounded-xl text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6e4fe0]/30 focus:border-[#6e4fe0] focus:bg-white transition-all shadow-2xs"
+                    className="block w-full pl-10 pr-10 py-3 sm:py-2.5 bg-panel border border-slate-200/90 rounded-xl text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-lime/30 focus:border-lime focus:bg-surface transition-all shadow-2xs"
                     placeholder="Enter your password"
                   />
                   <button
@@ -339,7 +339,7 @@ export const Login: React.FC = () => {
                     type="checkbox"
                     checked={formData.rememberMe}
                     onChange={(e) => setFormData({ ...formData, rememberMe: e.target.checked })}
-                    className="h-4 w-4 rounded border-slate-300 text-[#6e4fe0] focus:ring-[#6e4fe0] accent-[#6e4fe0] cursor-pointer"
+                    className="h-4 w-4 rounded border-slate-300 text-lime focus:ring-lime accent-lime cursor-pointer"
                   />
                   <span className="text-xs font-medium text-slate-600">
                     Keep me signed in on this device
@@ -351,7 +351,7 @@ export const Login: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting || isLoading}
-                className="w-full flex justify-center items-center py-3.5 sm:py-3 px-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-[#6e4fe0] to-[#8466ec] hover:from-[#5b3cc6] hover:to-[#6e4fe0] active:scale-[0.99] transition-all shadow-md shadow-brand-500/25 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed gap-2 mt-3"
+                className="w-full flex justify-center items-center py-3.5 sm:py-3 px-4 rounded-xl font-bold text-sm text-white bg-lime hover:bg-brand-800 active:scale-[0.99] transition-all shadow-md shadow-[0_10px_24px_-12px_rgb(200_240_90/0.55)] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed gap-2 mt-3"
               >
                 {submitting ? (
                   "Signing in..."
@@ -378,7 +378,7 @@ export const Login: React.FC = () => {
                 className="w-full flex flex-col items-center justify-center py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-brand-50/70 hover:border-brand-300 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
               >
                 <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-800">
-                  <UserCheck className="w-4 h-4 text-[#6e4fe0]" />
+                  <UserCheck className="w-4 h-4 text-lime" />
                   Continue as Guest (Admin Demo)
                 </span>
                 <span className="text-[10px] text-slate-500 font-medium mt-0.5">
@@ -393,7 +393,7 @@ export const Login: React.FC = () => {
                 Can&apos;t sign in?{" "}
                 <a
                   href="mailto:admin@deliverycrm.in?subject=Access%20Assistance%20Request"
-                  className="text-[#6e4fe0] hover:underline font-semibold transition-colors"
+                  className="text-lime hover:underline font-semibold transition-colors"
                 >
                   Ask your administrator to reset your access.
                 </a>
@@ -406,7 +406,7 @@ export const Login: React.FC = () => {
             <button
               type="button"
               onClick={promptInstall}
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 hover:bg-white border border-brand-200/80 text-xs font-semibold text-[#6e4fe0] shadow-xs transition-all cursor-pointer"
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 hover:bg-white border border-brand-200/80 text-xs font-semibold text-lime shadow-xs transition-all cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Install Delivery CRM App</span>

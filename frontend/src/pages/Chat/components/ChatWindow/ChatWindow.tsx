@@ -4,6 +4,7 @@ import { ChatHeader } from './ChatHeader';
 import { DeliveryContextBar } from './DeliveryContextBar';
 import { MessageList } from './MessageList';
 import { ChatComposer } from './ChatComposer';
+import { ChatContextPanel } from './ChatContextPanel';
 import { EmptyChatState } from './EmptyChatState';
 
 export interface ChatWindowProps {
@@ -34,28 +35,31 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   return (
     <section
       aria-label="Conversation"
-      className={`flex-1 flex-col min-w-0 min-h-0 h-full bg-panel ${
-        isVisibleOnMobile ? 'flex' : 'hidden md:flex'
-      }`}
+      className={`flex-1 min-w-0 min-h-0 h-full ${isVisibleOnMobile ? 'flex' : 'hidden md:flex'}`}
     >
       {conversation ? (
         <>
-          <ChatHeader conversation={conversation} onBack={onBack} />
-          <DeliveryContextBar conversation={conversation} />
-          <MessageList
-            messages={messages}
-            currentUserId={currentUserId}
-            typingUserName={typingUserName}
-          />
-          <ChatComposer
-            value={inputText}
-            quickReplies={quickReplies}
-            onChange={onInputChange}
-            onSend={onSendMessage}
-          />
+          <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+            <ChatHeader conversation={conversation} onBack={onBack} />
+            <DeliveryContextBar conversation={conversation} />
+            <MessageList
+              messages={messages}
+              currentUserId={currentUserId}
+              typingUserName={typingUserName}
+            />
+            <ChatComposer
+              value={inputText}
+              quickReplies={quickReplies}
+              onChange={onInputChange}
+              onSend={onSendMessage}
+            />
+          </div>
+          <ChatContextPanel conversation={conversation} />
         </>
       ) : (
-        <EmptyChatState />
+        <div className="flex-1 min-w-0 flex">
+          <EmptyChatState />
+        </div>
       )}
     </section>
   );

@@ -162,6 +162,11 @@ export const Chat: React.FC = () => {
     [conversations]
   );
 
+  const onlineCount = useMemo(
+    () => staffContacts.filter((c) => c.isOnline).length,
+    [staffContacts]
+  );
+
   const filteredConversations = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return conversations.filter((c) => {
@@ -261,34 +266,51 @@ export const Chat: React.FC = () => {
   };
 
   return (
-    <div className="flex h-full w-full min-w-0 overflow-hidden bg-panel">
-      <ChatSidebar
-        conversations={filteredConversations}
-        staffContacts={staffContacts}
-        currentUserRole={currentUserRole}
-        activeConvId={activeConvId}
-        searchQuery={searchQuery}
-        activeFilter={filterType}
-        unreadTotal={unreadTotal}
-        isHiddenOnMobile={isMobileChatOpen}
-        onSearchChange={setSearchQuery}
-        onFilterChange={setFilterType}
-        onSelectConversation={handleSelectConversation}
-        onStartDirectChat={handleStartDirectChat}
-      />
+    // Full-bleed page (the layout adds no padding or entrance animation), so both are set here.
+    <div className="flex h-full w-full min-w-0 flex-col gap-[20px] md:px-8 md:pt-7 md:pb-6">
+      <header className="hidden md:flex flex-wrap items-end justify-between gap-x-[16px] gap-y-[8px] shrink-0 animate-rise">
+        <h1 className="font-head text-[32px] font-semibold tracking-[-0.03em] leading-tight text-ink">Chat</h1>
+        <p className="flex items-center gap-[10px] text-[13px] text-muted">
+          <span className="flex items-center gap-[6px]">
+            <span className="w-[8px] h-[8px] rounded-full bg-lime" aria-hidden="true" />
+            {conversations.length} {conversations.length === 1 ? 'chat' : 'chats'}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className={unreadTotal > 0 ? 'text-ink' : undefined}>{unreadTotal} unread</span>
+          <span aria-hidden="true">·</span>
+          <span>{onlineCount} teammates online</span>
+        </p>
+      </header>
 
-      <ChatWindow
-        conversation={activeConv}
-        messages={messages}
-        currentUserId={currentUserId}
-        inputText={inputText}
-        typingUserName={typingUserName}
-        quickReplies={QUICK_REPLIES}
-        isVisibleOnMobile={isMobileChatOpen}
-        onBack={() => setIsMobileChatOpen(false)}
-        onInputChange={handleInputChange}
-        onSendMessage={handleSendMessage}
-      />
+      <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden bg-surface md:border md:border-line md:rounded-2xl animate-rise [animation-delay:80ms]">
+        <ChatSidebar
+          conversations={filteredConversations}
+          staffContacts={staffContacts}
+          currentUserRole={currentUserRole}
+          activeConvId={activeConvId}
+          searchQuery={searchQuery}
+          activeFilter={filterType}
+          unreadTotal={unreadTotal}
+          isHiddenOnMobile={isMobileChatOpen}
+          onSearchChange={setSearchQuery}
+          onFilterChange={setFilterType}
+          onSelectConversation={handleSelectConversation}
+          onStartDirectChat={handleStartDirectChat}
+        />
+
+        <ChatWindow
+          conversation={activeConv}
+          messages={messages}
+          currentUserId={currentUserId}
+          inputText={inputText}
+          typingUserName={typingUserName}
+          quickReplies={QUICK_REPLIES}
+          isVisibleOnMobile={isMobileChatOpen}
+          onBack={() => setIsMobileChatOpen(false)}
+          onInputChange={handleInputChange}
+          onSendMessage={handleSendMessage}
+        />
+      </div>
     </div>
   );
 };

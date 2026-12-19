@@ -3,16 +3,19 @@ import { MessagesSquare } from 'lucide-react';
 
 export const EmptyChatState: React.FC = () => {
   return (
-    <div className="m-auto text-center p-8 max-w-sm animate-rise-in">
-      <div className="relative w-24 h-24 mx-auto mb-5">
-        <span className="absolute inset-0 rounded-[28px] bg-brand-100 rotate-6" aria-hidden="true" />
-        <span className="absolute inset-0 rounded-[28px] bg-linear-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center shadow-[0_16px_32px_-12px_rgb(110_79_224/0.7)]">
-          <MessagesSquare className="w-10 h-10" />
+    <div className="m-auto text-center p-[32px] max-w-sm animate-rise">
+      <div className="relative w-[80px] h-[80px] mx-auto mb-[20px]">
+        <span
+          className="absolute inset-0 rounded-2xl bg-[rgb(200_240_90/0.12)] rotate-6 animate-pop [animation-delay:150ms]"
+          aria-hidden="true"
+        />
+        <span className="absolute inset-0 rounded-2xl bg-lime text-on-brand flex items-center justify-center shadow-[0_18px_40px_-20px_rgb(200_240_90/0.6)] animate-pop">
+          <MessagesSquare className="w-[36px] h-[36px]" aria-hidden="true" />
         </span>
       </div>
-      <h2 className="text-ink text-[20px] font-extrabold font-head mb-1.5 tracking-tight">Your messages</h2>
+      <h2 className="font-head text-ink text-[20px] font-semibold mb-[6px] tracking-[-0.02em]">Your messages</h2>
       <p className="text-[13px] text-muted leading-relaxed">
-        Pick a conversation on the left, or tap the <span className="font-semibold text-brand-700">new chat</span> button
+        Pick a conversation on the left, or tap the <span className="font-semibold text-lime">new chat</span> button
         to message someone on your team.
       </p>
     </div>

@@ -3,15 +3,18 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './liveMap.css';
 import { cn } from '../../utils/cn';
+import { inkOn, toMapColor } from './mapTheme';
 import type { GeoPoint } from '../../types/location';
 
 export interface MapMarker {
   id: string;
   position: GeoPoint;
   color: string;
-  /** agent = round badge with initials; pin = place marker */
+  /** agent = round marker (badge with initials, or a small dot when there is no label); pin = place marker */
   kind?: 'agent' | 'pin';
+  /** Initials shown inside the marker. Leave empty for a small dot. */
   label?: string;
+  /** Shown as a tooltip on hover / keyboard focus, and read out by screen readers */
   title?: string;
   heading?: number | null;
   /** Pulsing ring = live right now */
@@ -44,52 +47,125 @@ export interface LiveMapProps {
   defaultZoom?: number;
 }
 
-// Production: set VITE_MAP_TILE_URL to a commercial tile provider (see docs/live-location-tracking.md).
-const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TILE_ATTRIBUTION =
-  import.meta.env.VITE_MAP_TILE_ATTRIBUTION ||
+const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
+
+// Default: standard OpenStreetMap tiles (no key), darkened with a CSS filter on the tiles only
+// (`.dcrm-tiles--darken` in liveMap.css). Production: set VITE_MAP_TILE_URL to a commercial tile
+// provider (see docs/live-location-tracking.md), ideally a dark style: custom tiles are shown as-is.
+const CUSTOM_TILE_URL: string | undefined = import.meta.env.VITE_MAP_TILE_URL;
+const TILE_URL = CUSTOM_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION = import.meta.env.VITE_MAP_TILE_ATTRIBUTION || OSM_ATTRIBUTION;
+const TILE_OPTIONS: L.TileLayerOptions = {
+  attribution: TILE_ATTRIBUTION,
+  maxZoom: 19,
+  className: CUSTOM_TILE_URL ? 'dcrm-tiles' : 'dcrm-tiles dcrm-tiles--darken',
+};
+
 const CHENNAI: GeoPoint = { lat: 13.0827, lng: 80.2707 };
 const MOVE_ANIMATION_MS = 900;
 /** Bigger jumps than this are not animated (e.g. first fix after a long gap) */
 const MAX_ANIMATED_JUMP_M = 2000;
+/** Markers that appear together pop in one after another */
+const ENTER_STAGGER_MS = 50;
+const ENTER_STAGGER_MAX_MS = 700;
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/** "Ramesh Kumar · On delivery" → name in bold, as in the design */
+const tooltipHtml = (title: string) => {
+  const i = title.indexOf(' · ');
+  if (i < 0) return `<b>${escapeHtml(title)}</b>`;
+  return `<b>${escapeHtml(title.slice(0, i))}</b>${escapeHtml(title.slice(i))}`;
+};
+
+type Shape = 'pin' | 'badge' | 'dot';
+const shapeOf = (m: MapMarker): Shape => (m.kind === 'pin' ? 'pin' : m.label ? 'badge' : 'dot');
+
+const ICON_GEOMETRY: Record<Shape, { size: [number, number]; anchor: [number, number]; tipOffset: [number, number] }> = {
+  pin: { size: [28, 36], anchor: [14, 34], tipOffset: [0, -34] },
+  badge: { size: [40, 40], anchor: [20, 20], tipOffset: [0, -20] },
+  dot: { size: [36, 36], anchor: [18, 18], tipOffset: [0, -16] },
+};
+
 /** Heading is left out on purpose: it is updated in place so the pulse animation never restarts. */
 const iconKey = (m: MapMarker, selected: boolean) =>
-  [m.kind || 'agent', m.color, m.label || '', m.pulse ? 1 : 0, selected ? 1 : 0, m.heading == null ? 0 : 1].join('|');
+  [shapeOf(m), m.color, m.label || '', m.pulse ? 1 : 0, selected ? 1 : 0, m.heading == null ? 0 : 1].join('|');
 
-const buildIcon = (m: MapMarker, selected: boolean): L.DivIcon => {
-  if (m.kind === 'pin') {
+/** `enterDelayMs` = pop-in animation when the marker first appears; null when only its look changes. */
+const buildIcon = (m: MapMarker, selected: boolean, enterDelayMs: number | null): L.DivIcon => {
+  const shape = shapeOf(m);
+  const geo = ICON_GEOMETRY[shape];
+  const color = escapeHtml(toMapColor(m.color));
+  const enter = enterDelayMs === null ? '' : ' is-entering';
+  const vars = `--c:${color};--ink:${inkOn(toMapColor(m.color))};--d:${enterDelayMs ?? 0}ms`;
+
+  if (shape === 'pin') {
     return L.divIcon({
       className: 'dcrm-marker',
-      html: `<div class="dcrm-pin" style="--c:${m.color}"><span></span></div>`,
-      iconSize: [28, 36],
-      iconAnchor: [14, 34],
+      html: `<div class="dcrm-pin${enter}" style="${vars}"><span></span></div>`,
+      iconSize: geo.size,
+      iconAnchor: geo.anchor,
     });
   }
-  const classes = ['dcrm-agent', selected ? 'is-selected' : '', m.pulse ? 'is-live' : ''].join(' ');
+  const classes = [
+    'dcrm-agent',
+    shape === 'dot' ? 'is-dot' : '',
+    selected ? 'is-selected' : '',
+    m.pulse ? 'is-live' : '',
+    enter.trim(),
+  ]
+    .filter(Boolean)
+    .join(' ');
   return L.divIcon({
     className: 'dcrm-marker',
     html:
-      `<div class="${classes}" style="--c:${m.color}">` +
-      (m.heading != null ? '<span class="dcrm-agent__heading"></span>' : '') +
+      `<div class="${classes}" style="${vars}">` +
+      (m.pulse ? '<span class="dcrm-agent__ping"></span>' : '') +
+      (m.heading != null
+        ? `<span class="dcrm-agent__heading" style="transform:rotate(${Number(m.heading) || 0}deg)"></span>`
+        : '') +
       `<span class="dcrm-agent__dot">${escapeHtml(m.label || '')}</span>` +
       '</div>',
-    iconSize: [40, 40],
-    iconAnchor: [20, 20],
+    iconSize: geo.size,
+    iconAnchor: geo.anchor,
   });
 };
 
 interface MarkerEntry {
   marker: L.Marker;
   key: string;
+  shape: Shape;
+  title: string;
   raf: number | null;
 }
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
+/** Tooltip + accessible name. The tooltip replaces the browser's own `title` popup. */
+const describeMarker = (entry: MarkerEntry, m: MapMarker, force = false) => {
+  const title = m.title || '';
+  if (!force && entry.title === title) return;
+  entry.title = title;
+  const el = entry.marker.getElement();
+  if (title) el?.setAttribute('aria-label', title);
+  else el?.removeAttribute('aria-label');
+
+  if (!title) {
+    entry.marker.unbindTooltip();
+  } else if (!force && entry.marker.getTooltip()) {
+    entry.marker.setTooltipContent(tooltipHtml(title));
+  } else {
+    entry.marker.unbindTooltip();
+    entry.marker.bindTooltip(tooltipHtml(title), {
+      direction: 'top',
+      offset: ICON_GEOMETRY[entry.shape].tipOffset,
+      className: 'dcrm-tip',
+      opacity: 1,
+    });
+  }
+};
 
 export const LiveMap = ({
   markers,
@@ -130,7 +206,7 @@ export const LiveMap = ({
     // Top-right: the floating AI Assistant button covers the bottom-right corner
     L.control.zoom({ position: 'topright' }).addTo(map);
     map.attributionControl.setPrefix(false);
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(map);
+    L.tileLayer(TILE_URL, TILE_OPTIONS).addTo(map);
     mapRef.current = map;
 
     const observer = new ResizeObserver(() => map.invalidateSize());
@@ -159,6 +235,7 @@ export const LiveMap = ({
     if (!map) return;
     const entries = markerEntries.current;
     const seen = new Set<string>();
+    let entering = 0;
 
     for (const m of markers) {
       seen.add(m.id);
@@ -168,19 +245,39 @@ export const LiveMap = ({
       let entry = entries.get(m.id);
 
       if (!entry) {
+        const delay = Math.min(entering++ * ENTER_STAGGER_MS, ENTER_STAGGER_MAX_MS);
         const marker = L.marker(target, {
-          icon: buildIcon(m, selected),
+          icon: buildIcon(m, selected, delay),
           keyboard: true,
-          title: m.title || '',
           riseOnHover: true,
           zIndexOffset: selected ? 1000 : 0,
         }).addTo(map);
         marker.on('click', () => clickRef.current?.(m.id));
-        entry = { marker, key, raf: null };
+        // Leaflet makes markers focusable but does nothing on Enter / Space
+        marker.on('keydown', (e: L.LeafletKeyboardEvent) => {
+          const k = e.originalEvent.key;
+          if (k === 'Enter' || k === ' ') {
+            e.originalEvent.preventDefault();
+            clickRef.current?.(m.id);
+          }
+        });
+        entry = { marker, key, shape: shapeOf(m), title: '', raf: null };
         entries.set(m.id, entry);
+        describeMarker(entry, m, true);
       } else {
         if (entry.key !== key) {
-          entry.marker.setIcon(buildIcon(m, selected));
+          const icon = buildIcon(m, selected, null);
+          const el = entry.marker.getElement();
+          const shape = shapeOf(m);
+          if (el && shape === entry.shape) {
+            // Same size: swap the inside only, so keyboard focus stays on the marker
+            entry.marker.options.icon = icon;
+            el.innerHTML = String(icon.options.html ?? '');
+          } else {
+            entry.marker.setIcon(icon);
+            entry.shape = shape;
+            describeMarker(entry, m, true);
+          }
           entry.key = key;
         }
         entry.marker.setZIndexOffset(selected ? 1000 : 0);
@@ -201,11 +298,11 @@ export const LiveMap = ({
             entry.raf = requestAnimationFrame(animate);
           }
         }
+        describeMarker(entry, m);
       }
 
       const headingEl = entry.marker.getElement()?.querySelector<HTMLElement>('.dcrm-agent__heading');
       if (headingEl && m.heading != null) headingEl.style.transform = `rotate(${m.heading}deg)`;
-      if (m.title) entry.marker.getElement()?.setAttribute('title', m.title);
     }
 
     entries.forEach((entry, id) => {
@@ -220,18 +317,19 @@ export const LiveMap = ({
     const sel = markers.find((m) => m.id === selectedId);
     if (sel && sel.accuracyM && sel.accuracyM > 15) {
       const center = L.latLng(sel.position.lat, sel.position.lng);
+      const color = toMapColor(sel.color);
       if (!accuracyCircle.current) {
         accuracyCircle.current = L.circle(center, {
           radius: sel.accuracyM,
-          color: sel.color,
+          color,
           weight: 1,
-          opacity: 0.4,
-          fillOpacity: 0.08,
+          opacity: 0.5,
+          fillOpacity: 0.1,
           interactive: false,
         }).addTo(map);
       } else {
         accuracyCircle.current.setLatLng(center).setRadius(sel.accuracyM);
-        accuracyCircle.current.setStyle({ color: sel.color });
+        accuracyCircle.current.setStyle({ color });
       }
     } else if (accuracyCircle.current) {
       accuracyCircle.current.remove();
@@ -253,10 +351,10 @@ export const LiveMap = ({
       seen.add(p.id);
       const latLngs = p.points.map((pt) => L.latLng(pt.lat, pt.lng));
       const style: L.PolylineOptions = {
-        color: p.color,
+        color: toMapColor(p.color),
         weight: 4,
-        opacity: 0.85,
-        dashArray: p.dashed ? '6 8' : undefined,
+        opacity: 0.9,
+        dashArray: p.dashed ? '6 6' : undefined,
         lineCap: 'round',
         lineJoin: 'round',
         interactive: false,
@@ -266,7 +364,10 @@ export const LiveMap = ({
         existing.setLatLngs(latLngs);
         existing.setStyle(style);
       } else {
-        layers.set(p.id, L.polyline(latLngs, style).addTo(map));
+        layers.set(
+          p.id,
+          L.polyline(latLngs, { ...style, className: p.dashed ? 'dcrm-route is-dashed' : 'dcrm-route' }).addTo(map)
+        );
       }
     }
     layers.forEach((layer, id) => {
@@ -300,7 +401,7 @@ export const LiveMap = ({
       ref={containerRef}
       role="region"
       aria-label={ariaLabel}
-      className={cn('dcrm-map isolate w-full h-full bg-canvas', className)}
+      className={cn('dcrm-map isolate w-full h-full bg-[#0C1218]', className)}
     />
   );
 };

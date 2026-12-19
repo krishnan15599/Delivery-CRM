@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { SendHorizontal, Zap } from 'lucide-react';
+import { ArrowRight, Zap } from 'lucide-react';
 
 export interface ChatComposerProps {
   value: string;
@@ -57,24 +57,28 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
   };
 
   return (
-    <div className="bg-panel px-3 sm:px-5 pt-2 pb-4 grid gap-2.5 shrink-0">
+    <div className="px-[12px] sm:px-[20px] py-[14px] border-t border-line flex flex-col gap-[10px] shrink-0">
       {quickReplies.length > 0 && (
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+        <div
+          className="flex gap-[6px] overflow-x-auto [scrollbar-width:none]"
+          role="group"
+          aria-label="Quick replies"
+        >
           {quickReplies.map((reply) => (
             <button
               key={reply}
               type="button"
               onClick={() => handleQuickReply(reply)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap h-8 rounded-full bg-white border border-line px-3 text-[12px] font-medium text-ink shadow-xs hover:border-brand-300 hover:text-brand-700 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer shrink-0"
+              className="inline-flex items-center gap-[6px] whitespace-nowrap min-h-[30px] rounded-lg border border-slate-200 px-[12px] text-[12px] text-muted hover:text-ink hover:bg-hover hover:border-line-strong transition-colors cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
             >
-              <Zap className="w-3 h-3 text-amber-500" />
+              <Zap className="w-[12px] h-[12px] text-warn-ink" aria-hidden="true" />
               {reply}
             </button>
           ))}
         </div>
       )}
 
-      <div className="flex items-end gap-2 rounded-[22px] bg-white border border-line shadow-sm pl-4 pr-1.5 py-1.5 focus-within:border-brand-300 focus-within:ring-4 focus-within:ring-brand-100 transition-all">
+      <div className="flex items-end gap-[8px] rounded-xl bg-panel border border-line py-[6px] pr-[6px] pl-[14px] transition-[border-color,box-shadow] focus-within:border-line-strong focus-within:shadow-[0_0_0_3px_rgb(200_240_90/0.12)]">
         <textarea
           ref={textareaRef}
           rows={1}
@@ -83,7 +87,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           onKeyDown={handleKeyDown}
           placeholder="Write a message…"
           aria-label="Message"
-          className="flex-1 resize-none bg-transparent text-ink placeholder:text-subtle py-2 text-[14px] leading-[1.5] max-h-[120px] min-h-[38px] outline-none"
+          className="flex-1 resize-none bg-transparent text-ink placeholder:text-subtle py-[8px] text-[14px] leading-[1.5] max-h-[120px] min-h-[40px] outline-none"
         />
 
         <button
@@ -91,18 +95,19 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           disabled={!canSend}
           onClick={handleSendClick}
           aria-label="Send message"
-          className={`group w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
+          className={`group w-[40px] h-[40px] rounded-[10px] flex items-center justify-center shrink-0 transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${
             canSend
-              ? 'bg-brand-600 hover:bg-brand-700 text-white shadow-[0_6px_14px_-6px_rgb(110_79_224/0.9)] scale-100 cursor-pointer active:scale-90'
-              : 'bg-canvas text-subtle scale-95 cursor-not-allowed'
+              ? 'bg-lime text-on-brand hover:bg-brand-800 cursor-pointer active:scale-90'
+              : 'bg-hover text-muted cursor-not-allowed'
           }`}
         >
-          <SendHorizontal
-            className={`w-[18px] h-[18px] transition-transform duration-200 ${canSend ? 'group-hover:translate-x-0.5' : ''}`}
+          <ArrowRight
+            className={`w-[16px] h-[16px] transition-transform duration-200 ${canSend ? 'group-hover:translate-x-0.5' : ''}`}
+            strokeWidth={2.2}
           />
         </button>
       </div>
-      <p className="hidden sm:block text-[10.5px] text-subtle px-2 -mt-1">
+      <p className="hidden sm:block text-[11px] text-muted px-[4px] -mt-[4px]">
         <kbd className="font-sans font-semibold">Enter</kbd> to send · <kbd className="font-sans font-semibold">Shift + Enter</kbd> for a new line
       </p>
     </div>

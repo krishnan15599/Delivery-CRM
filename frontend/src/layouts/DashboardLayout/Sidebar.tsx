@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../hooks/queries/useNotificationQueries';
 import { cn } from '../../utils/cn';
+import { toLayoutRect } from '../../utils/uiZoom';
 import { SETTINGS_ITEM, canSee, getNavGroupsForRole, isPathActive, type NavItem } from './navConfig';
 import UserMenu from './UserMenu';
 
@@ -94,7 +95,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // Collapsed rail: one floating label next to the hovered/focused item.
   const showTip = (label: string, el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
+    const r = toLayoutRect(el.getBoundingClientRect());
     setTip({ label, top: r.top + r.height / 2 });
   };
   const tipHandlers = (label: string) =>
@@ -122,9 +123,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-label={isCollapsed ? (count ? `${item.name}, ${count} unread` : item.name) : undefined}
         {...tipHandlers(item.name)}
         className={cn(
-          'group relative z-10 flex items-center gap-3 rounded-[10px] min-h-11 text-[14px] transition-colors duration-200 outline-none',
+          'group relative z-10 flex items-center gap-3 rounded-[10px] min-h-[44px] text-[14px] transition-colors duration-200 outline-none',
           'focus-visible:ring-4 focus-visible:ring-brand-100',
-          isCollapsed ? 'justify-center w-11 mx-auto' : 'px-3',
+          isCollapsed ? 'justify-center w-[44px] mx-auto' : 'px-3',
           active ? 'text-on-brand font-semibold' : 'text-[#A3AFBF] font-medium hover:text-ink hover:bg-raised',
           active && !sliding && 'bg-lime'
         )}
@@ -190,7 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="ml-auto w-10 h-10 rounded-xl text-muted hover:text-ink hover:bg-raised flex items-center justify-center transition-colors cursor-pointer"
+            className="ml-auto w-[44px] h-[44px] rounded-xl text-muted hover:text-ink hover:bg-raised flex items-center justify-center transition-colors cursor-pointer"
             aria-label="Close menu"
           >
             <X className="w-5 h-5" />
@@ -200,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* ── Workspace ── */}
       {!isCollapsed && workspace && (
-        <div className="mx-4 mb-4 shrink-0 flex flex-col gap-0.5 min-h-12 justify-center px-3 py-2 rounded-xl bg-[#121A24] border border-slate-200">
+        <div className="mx-4 mb-4 shrink-0 flex flex-col gap-0.5 min-h-[48px] justify-center px-3 py-2 rounded-xl bg-[#121A24] border border-slate-200">
           <span className="text-[11px] text-muted uppercase tracking-[0.08em]">Workspace</span>
           <span className="text-[14px] font-semibold text-ink truncate">{workspace}</span>
         </div>
