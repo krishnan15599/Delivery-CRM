@@ -72,14 +72,14 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
             <button
               onClick={handleBack}
               type="button"
-              className="mt-0.5 w-10 h-10 shrink-0 rounded-xl border border-line bg-white shadow-xs hover:border-line-strong text-muted hover:text-ink transition-colors cursor-pointer flex items-center justify-center outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+              className="mt-0.5 w-10 h-10 shrink-0 rounded-xl border border-slate-200 bg-surface hover:bg-hover hover:border-line-strong text-muted hover:text-ink transition-colors cursor-pointer flex items-center justify-center outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
               aria-label="Go back"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
           )}
           <div className="min-w-0">
-            <h1 className="font-head text-[22px] sm:text-[26px] font-extrabold text-ink tracking-[-0.025em] leading-tight break-words">
+            <h1 className="font-head text-[24px] sm:text-[32px] font-semibold text-ink tracking-[-0.03em] leading-tight break-words">
               {title}
             </h1>
             {subtitle && <p className="text-[13px] text-muted mt-1.5 leading-snug max-w-2xl">{subtitle}</p>}

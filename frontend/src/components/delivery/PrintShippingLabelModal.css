@@ -1,0 +1,18 @@
+/*
+ * While the waybill modal is open, printing outputs only the label (the dark app
+ * around it would otherwise print as well).
+ */
+@media print {
+  body:has(#shipping-label-printable) * {
+    visibility: hidden;
+  }
+  body:has(#shipping-label-printable) #shipping-label-printable,
+  body:has(#shipping-label-printable) #shipping-label-printable * {
+    visibility: visible;
+  }
+  body:has(#shipping-label-printable) #shipping-label-printable {
+    box-shadow: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

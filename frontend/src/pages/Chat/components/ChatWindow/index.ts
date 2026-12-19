@@ -5,3 +5,4 @@ export { MessageList, type MessageListProps } from './MessageList';
 export { MessageBubble, type MessageBubbleProps } from './MessageBubble';
 export { ChatComposer, type ChatComposerProps } from './ChatComposer';
 export { EmptyChatState } from './EmptyChatState';
+export { ChatContextPanel, type ChatContextPanelProps } from './ChatContextPanel';

@@ -90,7 +90,7 @@ export const StatCard = ({
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl p-5 border border-line shadow-sm animate-pulse">
+      <div className="bg-surface rounded-2xl p-5 border border-line animate-pulse">
         <div className="flex items-center justify-between mb-3">
           <div className="h-3 bg-slate-200 rounded w-24"></div>
           <div className="w-10 h-10 rounded-xl bg-slate-200"></div>
@@ -105,30 +105,28 @@ export const StatCard = ({
     <div
       onClick={onClick}
       className={cn(
-        'group relative bg-white rounded-2xl p-5 border border-line shadow-sm transition-all overflow-hidden',
-        styles.bg,
+        'card-lift group relative bg-surface rounded-2xl p-5 border border-line overflow-hidden',
         onClick ? 'cursor-pointer active:scale-[0.99]' : '',
-        'hover:shadow-md hover:-translate-y-0.5',
         className
       )}
     >
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[12px] font-semibold text-muted">
+        <span className="text-[13px] font-medium text-muted">
           {title}
         </span>
         {Icon && (
-          <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center ring-1 ring-inset ring-black/[0.03]', styles.iconBg, styles.iconColor)}>
+          <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center', styles.iconBg, styles.iconColor)}>
             <Icon className="w-5 h-5" />
           </div>
         )}
       </div>
 
       <div className="flex items-baseline justify-between mt-1">
-        <div className="text-[26px] font-extrabold text-ink tracking-tight leading-none">{value}</div>
+        <div className="font-head text-[32px] font-semibold text-ink tracking-[-0.03em] leading-none">{value}</div>
         {trend && (
           <div
             className={cn(
-              'flex items-center text-xs font-medium px-2 py-0.5 rounded-md border',
+              'flex items-center text-xs font-semibold px-2 py-0.5 rounded-full border',
               trend.isPositive === true
                 ? 'bg-green-50 text-green-700 border-green-200'
                 : trend.isPositive === false

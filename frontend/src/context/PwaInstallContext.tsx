@@ -131,7 +131,7 @@ export const PwaInstallProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             {isIos ? (
               <div className="space-y-2.5 bg-canvas rounded-xl p-3.5 text-xs text-ink">
                 <p className="font-semibold flex items-center gap-1.5">
-                  <Smartphone className="w-4 h-4 text-[#2563C9]" />
+                  <Smartphone className="w-4 h-4 text-info-ink" />
                   On iPhone / iPad (Safari):
                 </p>
                 <ol className="list-decimal list-inside space-y-1.5 text-muted">
@@ -149,7 +149,7 @@ export const PwaInstallProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             ) : (
               <div className="space-y-2.5 bg-canvas rounded-xl p-3.5 text-xs text-ink">
                 <p className="font-semibold flex items-center gap-1.5">
-                  <Smartphone className="w-4 h-4 text-[#2563C9]" />
+                  <Smartphone className="w-4 h-4 text-info-ink" />
                   Install from Browser Menu:
                 </p>
                 <ol className="list-decimal list-inside space-y-1.5 text-muted">

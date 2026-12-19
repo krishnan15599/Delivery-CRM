@@ -62,7 +62,7 @@ export const Drawer: React.FC<DrawerProps> = ({
     <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true">
       {/* Overlay Backdrop */}
       <div
-        className="fixed inset-0 bg-brand-950/40 backdrop-blur-sm animate-fade-in transition-opacity"
+        className="fixed inset-0 bg-brand-950/70 backdrop-blur-sm animate-fade-in transition-opacity"
         onClick={closeOnOverlayClick ? onClose : undefined}
       />
 

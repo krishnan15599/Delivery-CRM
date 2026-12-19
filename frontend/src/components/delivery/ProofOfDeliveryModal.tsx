@@ -102,15 +102,15 @@ export const ProofOfDeliveryModal: React.FC<ProofOfDeliveryModalProps> = ({
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* OTP Verification Pill */}
-        <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* OTP Verification */}
+        <div className="animate-rise bg-panel border border-line rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-brand-600 text-white">
-              <KeyRound className="w-5 h-5" />
+            <div className="w-[42px] h-[42px] rounded-xl bg-lime text-on-brand flex items-center justify-center shrink-0">
+              <KeyRound className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-slate-900">Delivery Security OTP</h4>
-              <p className="text-xs text-slate-500">Sent via SMS to {delivery.customerPhone || 'customer mobile'}</p>
+              <h4 className="font-head text-[15px] font-semibold text-ink">Delivery Security OTP</h4>
+              <p className="text-[12px] text-muted">Sent via SMS to {delivery.customerPhone || 'customer mobile'}</p>
             </div>
           </div>
 
@@ -119,6 +119,8 @@ export const ProofOfDeliveryModal: React.FC<ProofOfDeliveryModalProps> = ({
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
               placeholder="4-digit PIN"
+              aria-label="Delivery OTP"
+              inputMode="numeric"
               className="w-32 text-center font-mono font-bold tracking-widest text-base"
               required
             />
@@ -138,9 +140,12 @@ export const ProofOfDeliveryModal: React.FC<ProofOfDeliveryModalProps> = ({
 
         {/* COD Collection Notice */}
         {Boolean(delivery.codAmount && delivery.codAmount > 0) && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between text-xs text-amber-900">
-            <span className="font-semibold">Cash On Delivery (COD) To Collect:</span>
-            <span className="font-mono font-bold text-sm text-amber-950">
+          <div
+            className="animate-rise rounded-xl px-4 py-3 flex items-center justify-between gap-3 bg-[rgb(255_159_67/0.12)] text-warn-ink"
+            style={{ animationDelay: '60ms' }}
+          >
+            <span className="text-[13px] font-medium">Cash on delivery to collect</span>
+            <span className="font-head text-[20px] font-semibold tabular-nums">
               ₹{delivery.codAmount?.toLocaleString()}
             </span>
           </div>
@@ -157,48 +162,50 @@ export const ProofOfDeliveryModal: React.FC<ProofOfDeliveryModalProps> = ({
           </FormField>
 
           <FormField label="Delivery Photo (Optional)">
-            <div
+            <button
+              type="button"
+              aria-pressed={photoSelected}
               onClick={() => setPhotoSelected(!photoSelected)}
-              className={`border-2 border-dashed rounded-xl p-2.5 flex items-center justify-center gap-2 text-xs font-medium cursor-pointer transition-colors ${
+              className={`w-full min-h-[40px] border-2 border-dashed rounded-xl p-2.5 flex items-center justify-center gap-2 text-[12px] font-medium cursor-pointer transition-colors outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${
                 photoSelected
-                  ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                  : 'border-slate-200 hover:border-slate-300 text-slate-600'
+                  ? 'border-lime bg-[rgb(200_240_90/0.1)] text-lime'
+                  : 'border-slate-200 hover:border-line-strong text-ink-2'
               }`}
             >
               {photoSelected ? (
                 <>
-                  <Check className="w-4 h-4 text-emerald-600" />
+                  <Check className="w-4 h-4 animate-pop" aria-hidden="true" />
                   <span>Parcel photo attached</span>
                 </>
               ) : (
                 <>
-                  <Camera className="w-4 h-4 text-slate-400" />
+                  <Camera className="w-4 h-4 text-muted" aria-hidden="true" />
                   <span>Click to attach parcel photo</span>
                 </>
               )}
-            </div>
+            </button>
           </FormField>
         </div>
 
-        {/* Signature Pad */}
+        {/* Signature Pad (stays light so the ink shows) */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-              <PenTool className="w-3.5 h-3.5 text-slate-500" />
+            <span className="text-xs font-semibold text-ink-2 flex items-center gap-1.5">
+              <PenTool className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
               Recipient Digital Signature
-            </label>
+            </span>
             {hasSignature && (
               <button
                 type="button"
                 onClick={clearSignature}
-                className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                className="text-[12px] text-danger-ink hover:underline cursor-pointer"
               >
                 Clear Signature
               </button>
             )}
           </div>
 
-          <div className="border border-slate-200 rounded-xl bg-slate-50/50 p-2 relative">
+          <div className="border border-line rounded-xl bg-panel p-2 relative">
             <canvas
               ref={canvasRef}
               width={460}
@@ -207,10 +214,11 @@ export const ProofOfDeliveryModal: React.FC<ProofOfDeliveryModalProps> = ({
               onMouseMove={draw}
               onMouseUp={stopDrawing}
               onMouseLeave={stopDrawing}
-              className="w-full h-24 bg-white rounded-lg border border-slate-200 cursor-crosshair shadow-inner"
+              aria-label="Signature pad"
+              className="theme-paper w-full h-24 bg-white rounded-lg border border-slate-200 cursor-crosshair shadow-inner"
             />
             {!hasSignature && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs text-slate-400 italic">
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-xs text-[#64748b] italic">
                 Sign inside the box using mouse or finger touch
               </div>
             )}
@@ -226,13 +234,14 @@ export const ProofOfDeliveryModal: React.FC<ProofOfDeliveryModalProps> = ({
         </FormField>
 
         {/* Modal Actions */}
-        <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
-          <Button type="button" variant="outline" onClick={onClose}>
+        <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-line">
+          <Button type="button" variant="outline" className="min-h-[44px]" onClick={onClose}>
             Cancel
           </Button>
           <Button
             type="submit"
             variant="primary"
+            className="min-h-[44px]"
             disabled={submitting}
             leftIcon={<ShieldCheck className="w-4 h-4" />}
           >

@@ -16,6 +16,7 @@ const AgentDetails = lazy(() => import('./pages/Agents/AgentDetails'));
 const LiveMap = lazy(() => import('./pages/LiveMap/LiveMap'));
 const Collections = lazy(() => import('./pages/Collections/Collections'));
 const Chat = lazy(() => import('./pages/Chat/Chat'));
+const Notifications = lazy(() => import('./pages/Notifications/Notifications'));
 const Reports = lazy(() => import('./pages/Reports/Reports'));
 const Settings = lazy(() => import('./pages/Settings/Settings'));
 const Merchants = lazy(() => import('./pages/Merchants/Merchants'));
@@ -211,6 +212,16 @@ function App() {
                           element={
                             <ProtectedRoute allowedRoles={['Admin', 'Manager', 'Agent']}>
                               <Chat />
+                            </ProtectedRoute>
+                          }
+                        />
+
+                        {/* Notifications inbox: all business roles */}
+                        <Route
+                          path="/notifications"
+                          element={
+                            <ProtectedRoute allowedRoles={['Admin', 'Manager', 'Agent']}>
+                              <Notifications />
                             </ProtectedRoute>
                           }
                         />

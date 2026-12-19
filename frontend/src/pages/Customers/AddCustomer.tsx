@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Save, ArrowLeft } from 'lucide-react';
+import { Save, ArrowLeft, UserRound, MapPin } from 'lucide-react';
 import {
   PageHeader,
-  Card,
   FormField,
   Input,
   Button,
@@ -12,6 +11,7 @@ import {
 } from '../../components/common';
 import { customerService } from '../../services/customerService';
 import type { CreateCustomerInput } from '../../types/customer';
+import { FormSection } from './FormSection';
 
 export const AddCustomer: React.FC = () => {
   const navigate = useNavigate();
@@ -86,7 +86,7 @@ export const AddCustomer: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl pb-16">
+    <div className="space-y-[20px] max-w-4xl pb-16">
       <PageHeader
         title="Add New Customer"
         subtitle="Create a new customer profile for dispatching and delivery tracking."
@@ -98,18 +98,17 @@ export const AddCustomer: React.FC = () => {
         ]}
       />
 
-      <Card>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="border-b border-slate-100 pb-4">
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              Basic Information
-            </h3>
-            <p className="text-xs text-slate-500">Contact details and identity</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField label="Full Name" required error={errors.name}>
+      <form onSubmit={handleSubmit} className="space-y-[16px]">
+        <FormSection
+          icon={UserRound}
+          title="Basic information"
+          subtitle="Contact details and identity"
+          delay={60}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[16px]">
+            <FormField label="Full Name" htmlFor="customer-name" required error={errors.name}>
               <Input
+                id="customer-name"
                 placeholder="e.g. Ramesh Kumar"
                 value={formData.name}
                 error={Boolean(errors.name)}
@@ -117,8 +116,9 @@ export const AddCustomer: React.FC = () => {
               />
             </FormField>
 
-            <FormField label="Email Address" required error={errors.email}>
+            <FormField label="Email Address" htmlFor="customer-email" required error={errors.email}>
               <Input
+                id="customer-email"
                 type="email"
                 placeholder="ramesh@example.com"
                 value={formData.email}
@@ -129,11 +129,13 @@ export const AddCustomer: React.FC = () => {
 
             <FormField
               label="Phone Number"
+              htmlFor="customer-phone"
               required
               error={errors.phone}
               helperText="Format: +91 98765 43210"
             >
               <Input
+                id="customer-phone"
                 type="tel"
                 placeholder="+91 98765 43210"
                 value={formData.phone}
@@ -142,18 +144,24 @@ export const AddCustomer: React.FC = () => {
               />
             </FormField>
           </div>
+        </FormSection>
 
-          <div className="border-b border-slate-100 pt-4 pb-2">
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              Delivery Address
-            </h3>
-            <p className="text-xs text-slate-500">Primary delivery destination location</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <FormSection
+          icon={MapPin}
+          title="Delivery address"
+          subtitle="Primary delivery destination location"
+          delay={140}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[16px]">
             <div className="sm:col-span-2">
-              <FormField label="Street Address / Flat / Building" required error={errors.address}>
+              <FormField
+                label="Street Address / Flat / Building"
+                htmlFor="customer-address"
+                required
+                error={errors.address}
+              >
                 <Input
+                  id="customer-address"
                   placeholder="e.g. Flat 301, Brigade Metropolis, Whitefield Main Rd"
                   value={formData.address}
                   error={Boolean(errors.address)}
@@ -162,55 +170,64 @@ export const AddCustomer: React.FC = () => {
               </FormField>
             </div>
 
-            <FormField label="City">
+            <FormField label="City" htmlFor="customer-city">
               <Input
+                id="customer-city"
                 placeholder="City"
                 value={formData.city}
                 onChange={(e) => setFormData({ ...formData, city: e.target.value })}
               />
             </FormField>
 
-            <FormField label="State">
+            <FormField label="State" htmlFor="customer-state">
               <Input
+                id="customer-state"
                 placeholder="State"
                 value={formData.state}
                 onChange={(e) => setFormData({ ...formData, state: e.target.value })}
               />
             </FormField>
 
-            <FormField label="Postal Pincode" required error={errors.pincode}>
+            <FormField
+              label="Postal Pincode"
+              htmlFor="customer-pincode"
+              required
+              error={errors.pincode}
+            >
               <Input
+                id="customer-pincode"
                 placeholder="e.g. 560066"
                 maxLength={6}
+                inputMode="numeric"
                 value={formData.pincode}
                 error={Boolean(errors.pincode)}
                 onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
               />
             </FormField>
           </div>
+        </FormSection>
 
-          <div className="flex items-center justify-end gap-3 pt-6 border-t border-slate-100">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
-              onClick={() => navigate('/customers')}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              isLoading={isSubmitting}
-              leftIcon={<Save className="w-3.5 h-3.5" />}
-            >
-              Save Customer
-            </Button>
-          </div>
-        </form>
-      </Card>
+        <div className="animate-rise [animation-delay:220ms] flex flex-wrap items-center justify-end gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-[44px]"
+            leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
+            onClick={() => navigate('/customers')}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            className="min-h-[44px]"
+            isLoading={isSubmitting}
+            leftIcon={<Save className="w-3.5 h-3.5" />}
+          >
+            Save Customer
+          </Button>
+        </div>
+      </form>
     </div>
   );
 };

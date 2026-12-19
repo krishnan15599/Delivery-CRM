@@ -274,7 +274,7 @@ export const CustomerTracking: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="min-h-app bg-slate-50 flex items-center justify-center p-6">
         <div className="text-center space-y-2">
           <Truck className="w-8 h-8 text-brand-600 mx-auto animate-bounce" />
           <p className="text-sm text-slate-600">Loading your shipment status...</p>
@@ -285,7 +285,7 @@ export const CustomerTracking: React.FC = () => {
 
   if (error || !info) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="min-h-app bg-slate-50 flex items-center justify-center p-6">
         <Card className="max-w-md w-full text-center space-y-3 py-8">
           <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
           <h1 className="text-lg font-bold text-slate-900">Tracking Link Unavailable</h1>
@@ -296,27 +296,27 @@ export const CustomerTracking: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-app bg-canvas">
       {/* Top Brand Header */}
-      <header className="bg-brand-600 text-white py-4 px-4 sm:px-6 shadow-sm">
+      <header className="bg-sidebar border-b border-line text-ink py-4 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-white/10">
-              <Truck className="w-5 h-5 text-emerald-300" />
+            <div className="p-2 rounded-[10px] bg-lime text-on-brand">
+              <Truck className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-sm font-bold tracking-tight">Delivery CRM Express</div>
-              <div className="text-[11px] text-emerald-200/80">Live Shipment Tracking</div>
+              <div className="font-head text-[15px] font-bold tracking-tight">Delivery CRM Express</div>
+              <div className="text-[11px] text-muted">Live Shipment Tracking</div>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs">
             <Radio
               className={`w-3.5 h-3.5 ${
-                socketConnected ? 'text-emerald-400 animate-pulse' : 'text-slate-400'
+                socketConnected ? 'text-lime animate-blink' : 'text-muted'
               }`}
             />
-            <span className={socketConnected ? 'text-emerald-200' : 'text-slate-300'}>
+            <span className={socketConnected ? 'text-lime' : 'text-muted'}>
               {socketConnected ? 'Live Updates On' : 'Connecting...'}
             </span>
           </div>

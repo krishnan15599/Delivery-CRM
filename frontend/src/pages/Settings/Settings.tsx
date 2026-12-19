@@ -1,9 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  User as UserIcon,
-  Building,
-  Shield,
   Save,
   CheckCircle2,
   Plus,
@@ -17,13 +14,10 @@ import {
 } from 'lucide-react';
 import {
   PageHeader,
-  Card,
-  Tabs,
   FormField,
   Input,
   Select,
   Button,
-  Badge,
   Modal,
   ConfirmDialog,
   useToast,
@@ -31,6 +25,52 @@ import {
 import { profileService, authService, organizationService, apiErrorMessage } from '../../services';
 import { useAuth } from '../../context/AuthContext';
 import type { User, UserRole } from '../../types/auth';
+
+const SETTINGS_TABS: { id: string; label: string }[] = [
+  { id: 'profile', label: 'User profile' },
+  { id: 'company', label: 'Company & operations' },
+  { id: 'roles', label: 'Users & roles' },
+];
+
+/** Role chip tints from the design: SuperAdmin orange, Admin violet, Manager blue, Agent lime. */
+const ROLE_STYLE: Record<string, string> = {
+  SuperAdmin: 'bg-[rgb(255_159_67/0.15)] text-warn-ink',
+  Admin: 'bg-[rgb(167_139_250/0.16)] text-violet-ink',
+  Manager: 'bg-[rgb(90_180_255/0.14)] text-info-ink',
+  Agent: 'bg-[rgb(200_240_90/0.12)] text-lime',
+};
+const ROLE_ORDER = ['SuperAdmin', 'Admin', 'Manager', 'Agent'];
+
+// Solid avatar fills from the design palette, dark initials on top
+const AVATAR_FILLS = [
+  'bg-[#C8F05A]',
+  'bg-[#7CC4FF]',
+  'bg-[#B9A5FF]',
+  'bg-[#FFB570]',
+  'bg-[#7EE0C3]',
+  'bg-[#FF8F8F]',
+];
+/** Same person → same colour, every time. */
+const avatarFill = (seed: string) => {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+  return AVATAR_FILLS[Math.abs(hash) % AVATAR_FILLS.length];
+};
+
+const CARD = 'bg-surface border border-line rounded-2xl';
+const CARD_TITLE = 'font-head text-[18px] font-semibold text-ink';
+const TH = 'text-left px-[16px] py-[12px] bg-panel text-muted font-medium text-[12px] border-b border-line whitespace-nowrap';
+const TD = 'px-[16px] py-[12px] border-b border-[#18212C]';
+
+const RoleChip: React.FC<{ role: string }> = ({ role }) => (
+  <span
+    className={`inline-flex items-center px-[10px] py-[3px] rounded-full text-[12px] font-medium whitespace-nowrap ${
+      ROLE_STYLE[role] ?? ROLE_STYLE.Agent
+    }`}
+  >
+    {role}
+  </span>
+);
 
 const VALID_SETTINGS_TABS = ['profile', 'company', 'roles'];
 
@@ -303,156 +343,230 @@ export const Settings: React.FC = () => {
     {
       role: 'Admin',
       icon: ShieldCheck,
-      color: 'bg-brand-50 text-brand-700 border-brand-200',
       description: 'Full access to all CRM modules, settlements, agent rosters, and reports.',
       permissions: ['Manage Customers', 'Dispatch Deliveries', 'Settle Cash', 'Create Manager & Agent Accounts', 'System Settings'],
     },
     {
       role: 'Manager',
       icon: UserCheck,
-      color: 'bg-sky-50 text-sky-700 border-sky-200',
       description: 'Hub supervision, route dispatching, and field staff management.',
       permissions: ['Manage Customers', 'Dispatch Deliveries', 'Create Agent Accounts', 'Operational Reports'],
     },
     {
       role: 'Agent',
       icon: Bike,
-      color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       description: 'Field app access to complete shipments, update status, and record POD.',
       permissions: ['View Assigned Shipments', 'Update Delivery Lifecycle Status', 'Record e-POD & Cash Received'],
     },
   ];
 
+  // How many loaded team accounts hold each role (summary chips + role cards)
+  const roleCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    profilesList.forEach((p) => {
+      counts[p.role] = (counts[p.role] || 0) + 1;
+    });
+    return counts;
+  }, [profilesList]);
+
+  const changeTab = (tab: string) => {
+    setActiveTab(tab);
+    setSearchParams({ tab });
+  };
+
+  const addStaffLabel = activeUserRole === 'Manager' ? 'Add agent account' : 'Add staff account';
+  const openAddStaffModal = () => {
+    setStaffFormData({
+      name: '',
+      email: '',
+      temporaryPassword: '',
+      role: activeUserRole === 'Manager' ? 'Agent' : 'Manager',
+      phone: '',
+      vehicleType: 'Bike',
+      hubLocation: 'Indiranagar Hub',
+    });
+    setIsAddModalOpen(true);
+  };
+
+  const isAdmin = activeUserRole === 'Admin';
+  const tableColumns = isAdmin ? 5 : 4;
+
   return (
-    <div className="space-y-6 max-w-5xl pb-16 font-sans">
+    <div className="space-y-[20px] pb-16">
       <PageHeader
-        title="Settings & Organization"
-        subtitle="Manage your personal profile, company configurations, and team roles stored in Supabase."
+        title="Settings"
         breadcrumbs={[
           { label: 'Dashboard', path: '/dashboard' },
           { label: 'Settings' },
         ]}
+        actions={
+          activeTab === 'roles' ? (
+            <button
+              type="button"
+              onClick={openAddStaffModal}
+              className="inline-flex items-center gap-[8px] h-[44px] px-[18px] rounded-[12px] bg-lime text-on-brand text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-[background-color,box-shadow,transform] hover:bg-brand-800 hover:shadow-[0_10px_24px_-12px_rgb(200_240_90/0.55)] active:scale-[0.98] outline-none focus-visible:ring-4 focus-visible:ring-brand-200 animate-pop"
+            >
+              <Plus className="w-[16px] h-[16px]" strokeWidth={2.4} aria-hidden="true" />
+              {addStaffLabel}
+            </button>
+          ) : undefined
+        }
       />
 
-      <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-4 space-y-6">
-        <Tabs
-          activeTab={activeTab}
-          onChange={(tab) => {
-            setActiveTab(tab);
-            setSearchParams({ tab });
-          }}
-          items={[
-            { id: 'profile', label: 'User Profile', icon: UserIcon },
-            { id: 'company', label: 'Company & Operations', icon: Building },
-            { id: 'roles', label: 'Users & Roles', icon: Shield },
-          ]}
-        />
+      {/* Section switcher (design: pill segmented control, selected tab in lime) */}
+      <div role="tablist" aria-label="Settings section" className="seg-tabs w-fit max-w-full">
+        {SETTINGS_TABS.map((tab) => {
+          const selected = activeTab === tab.id;
+          const count = tab.id === 'roles' && profilesList.length > 0 ? profilesList.length : undefined;
+          return (
+            <button
+              key={tab.id}
+              id={`settings-tab-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`settings-panel-${tab.id}`}
+              onClick={() => changeTab(tab.id)}
+              className={`min-h-[40px] px-[16px] rounded-[9px] text-[13px] flex items-center gap-[6px] whitespace-nowrap cursor-pointer transition-colors duration-200 outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${
+                selected ? 'bg-lime text-on-brand font-semibold' : 'text-[#A3AFBF] hover:text-ink'
+              }`}
+            >
+              {tab.label}
+              {count !== undefined && <span className="text-[11px] opacity-75">{count}</span>}
+            </button>
+          );
+        })}
+      </div>
 
-        {/* 1. Profile Tab */}
-        {activeTab === 'profile' && (
-          <form onSubmit={handleSaveProfile} className="space-y-6 max-w-2xl">
-            <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
-              <div
-                className={`w-14 h-14 rounded-2xl text-white text-lg font-bold flex items-center justify-center shadow-xs ${
-                  profile.role === 'Admin'
-                    ? 'bg-brand-600'
-                    : profile.role === 'Manager'
-                    ? 'bg-sky-600'
-                    : 'bg-emerald-600'
-                }`}
+      {/* 1. Profile Tab */}
+      {activeTab === 'profile' && (
+        <section
+          role="tabpanel"
+          id="settings-panel-profile"
+          aria-labelledby="settings-tab-profile"
+          className={`${CARD} p-[18px] sm:p-[22px]`}
+        >
+          <form onSubmit={handleSaveProfile} className="flex flex-col gap-[20px]">
+            <div className="flex items-center gap-[16px] pb-[20px] border-b border-line">
+              <span
+                className={`w-[56px] h-[56px] rounded-full text-on-brand text-[18px] font-semibold flex items-center justify-center shrink-0 animate-pop ${avatarFill(
+                  profile.name
+                )}`}
+                aria-hidden="true"
               >
                 {profile.name.slice(0, 2).toUpperCase()}
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">{profile.name}</h3>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge
-                    variant={
-                      profile.role === 'Admin'
-                        ? 'primary'
-                        : profile.role === 'Manager'
-                        ? 'neutral'
-                        : 'success'
-                    }
-                    size="sm"
-                  >
-                    {profile.role}
-                  </Badge>
-                  <span className="text-xs text-slate-400">Head Office Hub</span>
+              </span>
+              <div className="min-w-0">
+                <h2 className={`${CARD_TITLE} truncate`}>{profile.name}</h2>
+                <div className="flex flex-wrap items-center gap-[8px] mt-[6px]">
+                  <RoleChip role={profile.role} />
+                  <span className="text-[12px] text-muted">Head Office Hub</span>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField label="Full Name" required>
+            <div className="list-stagger grid grid-cols-1 sm:grid-cols-2 gap-[16px] max-w-[760px]">
+              <FormField label="Full Name" htmlFor="settings-profile-name" required>
                 <Input
+                  id="settings-profile-name"
                   value={profile.name}
                   onChange={(e) => setProfile({ ...profile, name: e.target.value })}
                 />
               </FormField>
 
-              <FormField label="Email Address" required>
+              <FormField label="Email Address" htmlFor="settings-profile-email" required>
                 <Input
+                  id="settings-profile-email"
                   type="email"
                   value={profile.email}
                   onChange={(e) => setProfile({ ...profile, email: e.target.value })}
                 />
               </FormField>
 
-              <FormField label="Phone Number">
+              <FormField label="Phone Number" htmlFor="settings-profile-phone">
                 <Input
+                  id="settings-profile-phone"
                   type="tel"
                   value={profile.phone}
                   onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
                 />
               </FormField>
 
-              <FormField label="System Role">
-                <Input value={profile.role} disabled />
+              <FormField label="System Role" htmlFor="settings-profile-role">
+                <Input id="settings-profile-role" value={profile.role} disabled />
               </FormField>
             </div>
 
-            <div className="pt-2">
-              <Button type="submit" variant="primary" size="sm" leftIcon={<Save className="w-3.5 h-3.5" />}>
-                Save Profile
+            <div className="flex justify-end pt-[16px] border-t border-line">
+              <Button type="submit" variant="primary" size="lg" leftIcon={<Save className="w-[15px] h-[15px]" />}>
+                Save profile
               </Button>
             </div>
           </form>
-        )}
+        </section>
+      )}
 
-        {/* 2. Company Tab */}
-        {activeTab === 'company' && (
-          <form onSubmit={handleSaveCompany} className="space-y-6 max-w-2xl">
-            <div className="space-y-4">
-              <FormField label="Company / Entity Name" required>
+      {/* 2. Company Tab */}
+      {activeTab === 'company' && (
+        <section
+          role="tabpanel"
+          id="settings-panel-company"
+          aria-labelledby="settings-tab-company"
+          className={`${CARD} p-[18px] sm:p-[22px]`}
+        >
+          <form onSubmit={handleSaveCompany} className="flex flex-col gap-[20px]">
+            <div>
+              <h2 className={CARD_TITLE}>Company &amp; operations</h2>
+              <p className="text-[12px] text-muted mt-[4px]">
+                Name, headquarters address and support contacts for your organization.
+              </p>
+            </div>
+
+            <div className="list-stagger grid grid-cols-1 sm:grid-cols-2 gap-[16px] max-w-[760px]">
+              <FormField
+                label="Company / Entity Name"
+                htmlFor="settings-company-name"
+                required
+                className="sm:col-span-2"
+              >
                 <Input
+                  id="settings-company-name"
                   value={company.companyName}
                   onChange={(e) => setCompany({ ...company, companyName: e.target.value })}
                 />
               </FormField>
 
-              <FormField label="Primary Hub Headquarters Address">
+              <FormField
+                label="Primary Hub Headquarters Address"
+                htmlFor="settings-company-address"
+                className="sm:col-span-2"
+              >
                 <Input
+                  id="settings-company-address"
                   value={company.hubAddress}
                   onChange={(e) => setCompany({ ...company, hubAddress: e.target.value })}
                 />
               </FormField>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField label="Operating Currency">
-                  <Input value={company.currency} disabled />
-                </FormField>
+              <FormField label="Operating Currency" htmlFor="settings-company-currency">
+                <Input id="settings-company-currency" value={company.currency} disabled />
+              </FormField>
 
-                <FormField label="Toll-Free Customer Support">
-                  <Input
-                    value={company.supportPhone}
-                    onChange={(e) => setCompany({ ...company, supportPhone: e.target.value })}
-                  />
-                </FormField>
-              </div>
-
-              <FormField label="Operations Support Email">
+              <FormField label="Toll-Free Customer Support" htmlFor="settings-company-phone">
                 <Input
+                  id="settings-company-phone"
+                  value={company.supportPhone}
+                  onChange={(e) => setCompany({ ...company, supportPhone: e.target.value })}
+                />
+              </FormField>
+
+              <FormField
+                label="Operations Support Email"
+                htmlFor="settings-company-email"
+                className="sm:col-span-2"
+              >
+                <Input
+                  id="settings-company-email"
                   type="email"
                   value={company.supportEmail}
                   onChange={(e) => setCompany({ ...company, supportEmail: e.target.value })}
@@ -460,189 +574,206 @@ export const Settings: React.FC = () => {
               </FormField>
             </div>
 
-            <div className="pt-2">
+            <div className="flex justify-end pt-[16px] border-t border-line">
               {activeUserRole === 'Admin' ? (
                 <Button
                   type="submit"
                   variant="primary"
-                  size="sm"
+                  size="lg"
                   isLoading={isSavingCompany}
-                  leftIcon={<Save className="w-3.5 h-3.5" />}
+                  leftIcon={<Save className="w-[15px] h-[15px]" />}
                 >
-                  Save Company Settings
+                  Save company settings
                 </Button>
               ) : (
-                <p className="text-xs text-slate-500">Only an Admin can change company settings.</p>
+                <p className="text-[12px] text-muted">Only an Admin can change company settings.</p>
               )}
             </div>
           </form>
-        )}
+        </section>
+      )}
 
-        {/* 3. Roles & Team Accounts Tab */}
-        {activeTab === 'roles' && (
-          <div className="space-y-8">
-            {/* Role Access Matrix Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {roles.map((r, i) => {
-                const Icon = r.icon;
-                return (
-                  <Card key={i} title={r.role} className="flex flex-col justify-between">
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2">
-                        <div className={`p-1.5 rounded-lg border ${r.color}`}>
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <span className="text-xs font-bold text-slate-800">{r.role} Privilege Level</span>
-                      </div>
-                      <p className="text-xs text-slate-500 leading-relaxed">{r.description}</p>
-                      <div className="space-y-1.5 pt-2">
-                        <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
-                          Module Capabilities:
-                        </span>
-                        {r.permissions.map((p, idx) => (
-                          <div key={idx} className="flex items-center gap-1.5 text-xs text-slate-600">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                            <span>{p}</span>
-                          </div>
-                        ))}
-                      </div>
+      {/* 3. Roles & Team Accounts Tab */}
+      {activeTab === 'roles' && (
+        <div
+          role="tabpanel"
+          id="settings-panel-roles"
+          aria-labelledby="settings-tab-roles"
+          className="flex flex-col gap-[20px]"
+        >
+          {/* Role access matrix */}
+          <section aria-label="Role permissions" className="grid grid-cols-1 md:grid-cols-3 gap-[16px]">
+            {roles.map((r, i) => {
+              const Icon = r.icon;
+              const count = roleCounts[r.role] ?? 0;
+              return (
+                <article
+                  key={r.role}
+                  className={`${CARD} card-lift p-[20px] flex flex-col gap-[14px] animate-rise`}
+                  style={{ animationDelay: `${80 + i * 60}ms` }}
+                >
+                  <div className="flex items-center gap-[12px]">
+                    <span
+                      className={`w-[38px] h-[38px] rounded-[10px] flex items-center justify-center shrink-0 ${ROLE_STYLE[r.role]}`}
+                    >
+                      <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-sans text-[15px] font-semibold text-ink">{r.role}</h3>
+                      <p className="text-[12px] text-muted mt-[3px]">{r.role} privilege level</p>
                     </div>
-                  </Card>
-                );
-              })}
+                  </div>
+                  <p className="text-[13px] text-ink-2 leading-[1.5]">{r.description}</p>
+                  <div className="flex flex-col gap-[8px]">
+                    <span className="text-[11px] text-muted uppercase tracking-[0.08em]">Module capabilities</span>
+                    <ul className="flex flex-col gap-[8px]">
+                      {r.permissions.map((p) => (
+                        <li key={p} className="flex items-start gap-[8px] text-[13px] text-ink-2">
+                          <CheckCircle2 className="w-[15px] h-[15px] text-lime shrink-0 mt-[2px]" aria-hidden="true" />
+                          <span>{p}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="mt-auto flex justify-between items-center gap-[10px] pt-[12px] border-t border-[#1A2330]">
+                    <span className="text-[12px] text-muted">Accounts with this role</span>
+                    <span className="font-mono text-[11px] px-[8px] py-[3px] rounded-[6px] bg-panel border border-line text-ink-2">
+                      {loadingProfiles ? '…' : count}
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+
+          {/* Team Accounts Section */}
+          <section
+            aria-labelledby="settings-team-title"
+            className={`${CARD} p-[16px] sm:p-[20px] flex flex-col gap-[14px]`}
+          >
+            <div>
+              <h2 id="settings-team-title" className={CARD_TITLE}>
+                Team &amp; staff accounts
+              </h2>
+              <p className="text-[12px] text-muted mt-[4px]">
+                {activeUserRole === 'Admin'
+                  ? 'Admins can create Manager and Agent accounts stored directly in Supabase database.'
+                  : 'Managers can create Agent accounts stored directly in Supabase database.'}
+              </p>
             </div>
 
-            {/* Team Accounts Section */}
-            <div className="space-y-4 pt-2 border-t border-slate-100">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Team & Staff Accounts (Supabase DB)</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {activeUserRole === 'Admin'
-                      ? 'Admins can create Manager and Agent accounts stored directly in Supabase database.'
-                      : 'Managers can create Agent accounts stored directly in Supabase database.'}
-                  </p>
-                </div>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  leftIcon={<Plus className="w-4 h-4" />}
-                  onClick={() => {
-                    setStaffFormData({
-                      name: '',
-                      email: '',
-                      temporaryPassword: '',
-                      role: activeUserRole === 'Manager' ? 'Agent' : 'Manager',
-                      phone: '',
-                      vehicleType: 'Bike',
-                      hubLocation: 'Indiranagar Hub',
-                    });
-                    setIsAddModalOpen(true);
-                  }}
-                >
-                  {activeUserRole === 'Manager' ? 'Add Agent Account' : 'Add Staff Account'}
-                </Button>
+            {profilesList.length > 0 && (
+              <div className="list-stagger flex flex-wrap gap-[8px]">
+                {ROLE_ORDER.filter((role) => roleCounts[role]).map((role) => (
+                  <span key={role} className={`px-[12px] py-[6px] rounded-full text-[12px] ${ROLE_STYLE[role]}`}>
+                    {roleCounts[role]} {role}
+                    {roleCounts[role] === 1 ? '' : 's'}
+                  </span>
+                ))}
               </div>
+            )}
 
-              {/* Profiles Table */}
-              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-                <table className="w-full text-left text-xs text-slate-600">
-                  <thead className="bg-slate-50/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+            {/* Profiles Table */}
+            <div className="overflow-auto rounded-xl border border-line">
+              <table className="w-full min-w-[720px] text-[13px] text-left border-separate border-spacing-0">
+                <thead>
+                  <tr>
+                    <th scope="col" className={`${TH} w-[34%]`}>User</th>
+                    <th scope="col" className={`${TH} w-[16%]`}>Role</th>
+                    <th scope="col" className={`${TH} w-[20%]`}>Phone</th>
+                    <th scope="col" className={`${TH} w-[14%]`}>Status</th>
+                    {isAdmin && (
+                      <th scope="col" className={`${TH} text-right`}>
+                        Actions
+                      </th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody key={loadingProfiles ? 'loading' : 'rows'} className="list-stagger">
+                  {loadingProfiles ? (
                     <tr>
-                      <th className="px-4 py-3">User & Contact</th>
-                      <th className="px-4 py-3">Assigned Role</th>
-                      <th className="px-4 py-3">Phone</th>
-                      <th className="px-4 py-3">Created Date</th>
-                      {activeUserRole === 'Admin' && <th className="px-4 py-3 text-right">Actions</th>}
+                      <td colSpan={tableColumns} className="px-[16px] py-[32px] text-center text-muted">
+                        Loading team accounts from Supabase...
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {loadingProfiles ? (
-                      <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                          Loading team accounts from Supabase...
-                        </td>
-                      </tr>
-                    ) : profilesList.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                          No accounts found. Click "Add Staff Account" to create one.
-                        </td>
-                      </tr>
-                    ) : (
-                      profilesList.map((p) => {
-                        const isMainAdmin = p.email === 'admin@deliverycrm.in';
-                        return (
-                          <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-2.5">
-                                <div
-                                  className={`w-7 h-7 rounded-full text-white flex items-center justify-center font-bold text-[10px] shrink-0 ${
-                                    p.role === 'Admin'
-                                      ? 'bg-brand-600'
-                                      : p.role === 'Manager'
-                                      ? 'bg-sky-600'
-                                      : 'bg-emerald-600'
-                                  }`}
-                                >
-                                  {p.name.slice(0, 2).toUpperCase()}
-                                </div>
-                                <div className="min-w-0">
-                                  <span className="font-semibold text-slate-900 block truncate">{p.name}</span>
-                                  <span className="text-[11px] text-slate-400 block truncate">{p.email}</span>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-4 py-3">
+                  ) : profilesList.length === 0 ? (
+                    <tr>
+                      <td colSpan={tableColumns} className="px-[16px] py-[32px] text-center text-muted">
+                        No accounts found. Click "{addStaffLabel}" to create one.
+                      </td>
+                    </tr>
+                  ) : (
+                    profilesList.map((p) => {
+                      const isMainAdmin = p.email === 'admin@deliverycrm.in';
+                      const status = p.status === 'Inactive' ? 'Inactive' : 'Active';
+                      return (
+                        <tr key={p.id} className="transition-colors duration-200 hover:bg-raised [&:last-child>td]:border-b-0">
+                          <td className={TD}>
+                            <div className="flex items-center gap-[10px] min-w-0">
                               <span
-                                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
-                                  p.role === 'Admin'
-                                    ? 'bg-brand-50 text-brand-700 border-brand-200'
-                                    : p.role === 'Manager'
-                                    ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                }`}
+                                className={`w-[32px] h-[32px] rounded-full text-on-brand flex items-center justify-center font-semibold text-[11px] shrink-0 ${avatarFill(
+                                  p.name
+                                )}`}
+                                aria-hidden="true"
                               >
-                                {p.role}
+                                {p.name.slice(0, 2).toUpperCase()}
                               </span>
-                            </td>
-                            <td className="px-4 py-3 text-slate-600">{p.phone || '—'}</td>
-                            <td className="px-4 py-3 text-slate-400 text-[11px]">Active in DB</td>
-                            {activeUserRole === 'Admin' && (
-                              <td className="px-4 py-3 text-right">
-                                <div className="inline-flex items-center gap-1">
+                              <span className="flex flex-col gap-[2px] min-w-0">
+                                <span className="font-medium text-ink truncate">{p.name}</span>
+                                <span className="text-[12px] text-muted truncate">{p.email}</span>
+                              </span>
+                            </div>
+                          </td>
+                          <td className={TD}>
+                            <RoleChip role={p.role} />
+                          </td>
+                          <td className={`${TD} text-ink-2 whitespace-nowrap`}>{p.phone || '—'}</td>
+                          <td className={TD}>
+                            <span
+                              className={`inline-flex items-center gap-[6px] text-[12px] ${
+                                status === 'Active' ? 'text-lime' : 'text-muted'
+                              }`}
+                            >
+                              <span className="w-[6px] h-[6px] rounded-full bg-current" aria-hidden="true" />
+                              {status}
+                            </span>
+                          </td>
+                          {isAdmin && (
+                            <td className={`${TD} text-right`}>
+                              <div className="inline-flex items-center gap-[4px]">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditStaffModal(p)}
+                                  className="w-[36px] h-[36px] flex items-center justify-center rounded-[10px] text-muted hover:text-ink hover:bg-hover transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                                  title="Edit Account"
+                                  aria-label={`Edit ${p.name}`}
+                                >
+                                  <Edit2 className="w-[16px] h-[16px]" />
+                                </button>
+                                {!isMainAdmin && p.id !== currentUser?.id && (
                                   <button
                                     type="button"
-                                    onClick={() => openEditStaffModal(p)}
-                                    className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors cursor-pointer"
-                                    title="Edit Account"
+                                    onClick={() => setStaffToDelete(p)}
+                                    className="w-[36px] h-[36px] flex items-center justify-center rounded-[10px] text-muted hover:text-danger-ink hover:bg-[rgb(255_107_107/0.12)] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                                    title="Delete Account"
+                                    aria-label={`Delete ${p.name}`}
                                   >
-                                    <Edit2 className="w-4 h-4" />
+                                    <Trash2 className="w-[16px] h-[16px]" />
                                   </button>
-                                  {!isMainAdmin && p.id !== currentUser?.id && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setStaffToDelete(p)}
-                                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                      title="Delete Account"
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-                            )}
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                                )}
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
-          </div>
-        )}
-      </div>
+          </section>
+        </div>
+      )}
 
       {/* Add Staff Member Modal */}
       <Modal
@@ -652,13 +783,13 @@ export const Settings: React.FC = () => {
         description="Created accounts are saved directly to the Supabase database. They can immediately sign in."
         footer={
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setIsAddModalOpen(false)}>
+            <Button variant="outline" size="md" onClick={() => setIsAddModalOpen(false)}>
               Cancel
             </Button>
             <Button
               type="submit"
               variant="primary"
-              size="sm"
+              size="md"
               isLoading={isCreatingStaff}
               onClick={handleCreateStaffAccount}
             >
@@ -668,8 +799,9 @@ export const Settings: React.FC = () => {
         }
       >
         <form onSubmit={handleCreateStaffAccount} className="space-y-4">
-          <FormField label="Full Name" required>
+          <FormField label="Full Name" htmlFor="staff-add-name" required>
             <Input
+              id="staff-add-name"
               value={staffFormData.name}
               onChange={(e) => setStaffFormData({ ...staffFormData, name: e.target.value })}
               placeholder="e.g. Anand Varma"
@@ -677,8 +809,9 @@ export const Settings: React.FC = () => {
             />
           </FormField>
 
-          <FormField label="Email Address (Login Username)" required>
+          <FormField label="Email Address (Login Username)" htmlFor="staff-add-email" required>
             <Input
+              id="staff-add-email"
               type="email"
               value={staffFormData.email}
               onChange={(e) => setStaffFormData({ ...staffFormData, email: e.target.value })}
@@ -687,9 +820,10 @@ export const Settings: React.FC = () => {
             />
           </FormField>
 
-          <FormField label="Temporary Password" required>
+          <FormField label="Temporary Password" htmlFor="staff-add-password" required>
             <div className="relative">
               <Input
+                id="staff-add-password"
                 type={showStaffPassword ? 'text' : 'password'}
                 value={staffFormData.temporaryPassword}
                 onChange={(e) => setStaffFormData({ ...staffFormData, temporaryPassword: e.target.value })}
@@ -708,11 +842,12 @@ export const Settings: React.FC = () => {
             </div>
           </FormField>
 
-          <FormField label="Account Role" required>
+          <FormField label="Account Role" htmlFor="staff-add-role" required>
             {activeUserRole === 'Manager' ? (
-              <Input value="Agent (Field Delivery)" disabled />
+              <Input id="staff-add-role" value="Agent (Field Delivery)" disabled />
             ) : (
               <Select
+                id="staff-add-role"
                 value={staffFormData.role}
                 onChange={(e) =>
                   setStaffFormData({ ...staffFormData, role: e.target.value as UserRole })
@@ -726,8 +861,9 @@ export const Settings: React.FC = () => {
             )}
           </FormField>
 
-          <FormField label="Phone Number">
+          <FormField label="Phone Number" htmlFor="staff-add-phone">
             <Input
+              id="staff-add-phone"
               type="tel"
               value={staffFormData.phone}
               onChange={(e) => setStaffFormData({ ...staffFormData, phone: e.target.value })}
@@ -737,9 +873,10 @@ export const Settings: React.FC = () => {
 
           {/* Additional fields if role is Agent */}
           {staffFormData.role === 'Agent' && (
-            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-              <FormField label="Vehicle Type">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[12px] pt-[12px] border-t border-line animate-rise">
+              <FormField label="Vehicle Type" htmlFor="staff-add-vehicle">
                 <Select
+                  id="staff-add-vehicle"
                   value={staffFormData.vehicleType}
                   onChange={(e) =>
                     setStaffFormData({ ...staffFormData, vehicleType: e.target.value })
@@ -753,8 +890,9 @@ export const Settings: React.FC = () => {
                 />
               </FormField>
 
-              <FormField label="Hub Location">
+              <FormField label="Hub Location" htmlFor="staff-add-hub">
                 <Input
+                  id="staff-add-hub"
                   value={staffFormData.hubLocation}
                   onChange={(e) =>
                     setStaffFormData({ ...staffFormData, hubLocation: e.target.value })
@@ -775,13 +913,13 @@ export const Settings: React.FC = () => {
         description="Update name, email, phone number, status, or reset login password."
         footer={
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setStaffToEdit(null)}>
+            <Button variant="outline" size="md" onClick={() => setStaffToEdit(null)}>
               Cancel
             </Button>
             <Button
               type="submit"
               variant="primary"
-              size="sm"
+              size="md"
               isLoading={isUpdatingStaff}
               leftIcon={<Save className="w-3.5 h-3.5" />}
               onClick={handleUpdateStaffAccount}
@@ -792,8 +930,9 @@ export const Settings: React.FC = () => {
         }
       >
         <form onSubmit={handleUpdateStaffAccount} className="space-y-4">
-          <FormField label="Full Name" required>
+          <FormField label="Full Name" htmlFor="staff-edit-name" required>
             <Input
+              id="staff-edit-name"
               value={editStaffForm.name}
               onChange={(e) => setEditStaffForm({ ...editStaffForm, name: e.target.value })}
               placeholder="e.g. Sarah Jenkins"
@@ -801,8 +940,9 @@ export const Settings: React.FC = () => {
             />
           </FormField>
 
-          <FormField label="Email Address (Login Username)" required>
+          <FormField label="Email Address (Login Username)" htmlFor="staff-edit-email" required>
             <Input
+              id="staff-edit-email"
               type="email"
               value={editStaffForm.email}
               onChange={(e) => setEditStaffForm({ ...editStaffForm, email: e.target.value })}
@@ -811,8 +951,9 @@ export const Settings: React.FC = () => {
             />
           </FormField>
 
-          <FormField label="Phone Number">
+          <FormField label="Phone Number" htmlFor="staff-edit-phone">
             <Input
+              id="staff-edit-phone"
               type="tel"
               value={editStaffForm.phone}
               onChange={(e) => setEditStaffForm({ ...editStaffForm, phone: e.target.value })}
@@ -821,8 +962,9 @@ export const Settings: React.FC = () => {
           </FormField>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormField label="Account Role">
+            <FormField label="Account Role" htmlFor="staff-edit-role">
               <Select
+                id="staff-edit-role"
                 value={editStaffForm.role}
                 disabled={staffToEdit?.role === 'Agent' || staffToEdit?.id === currentUser?.id}
                 onChange={(e) =>
@@ -836,8 +978,9 @@ export const Settings: React.FC = () => {
               />
             </FormField>
 
-            <FormField label="Account Status">
+            <FormField label="Account Status" htmlFor="staff-edit-status">
               <Select
+                id="staff-edit-status"
                 value={editStaffForm.status}
                 disabled={staffToEdit?.id === currentUser?.id}
                 onChange={(e) =>
@@ -851,9 +994,10 @@ export const Settings: React.FC = () => {
             </FormField>
           </div>
 
-          <FormField label="New Password (leave blank to keep current)">
+          <FormField label="New Password (leave blank to keep current)" htmlFor="staff-edit-password">
             <div className="relative">
               <Input
+                id="staff-edit-password"
                 type={showEditStaffPassword ? 'text' : 'password'}
                 value={editStaffForm.password}
                 onChange={(e) => setEditStaffForm({ ...editStaffForm, password: e.target.value })}

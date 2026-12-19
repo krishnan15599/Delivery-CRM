@@ -2,6 +2,7 @@ import React from 'react';
 import { Printer, Truck } from 'lucide-react';
 import { Modal, Button } from '../common';
 import type { Delivery } from '../../types/delivery';
+import './PrintShippingLabelModal.css';
 
 export interface PrintShippingLabelModalProps {
   isOpen: boolean;
@@ -58,10 +59,18 @@ export const PrintShippingLabelModal: React.FC<PrintShippingLabelModalProps> = (
       size="lg"
     >
       <div className="space-y-4">
-        {/* Printable Label Paper Card */}
+        <div className="flex items-center justify-between gap-3 text-[12px] text-muted">
+          <span className="inline-flex items-center gap-2">
+            <span className="w-[7px] h-[7px] rounded-full bg-lime animate-blink" aria-hidden="true" />
+            Print preview
+          </span>
+          <span className="font-mono text-ink-2">{delivery.trackingNumber}</span>
+        </div>
+
+        {/* Printable Label Paper Card (stays light) */}
         <div
           id="shipping-label-printable"
-          className="border-2 border-dashed border-slate-400 bg-white p-6 rounded-xl space-y-4 font-mono text-slate-900"
+          className="theme-paper animate-rise border-2 border-dashed border-slate-400 bg-white p-6 rounded-xl space-y-4 font-mono text-slate-900 shadow-[0_18px_40px_-20px_rgb(0_0_0/0.8)]"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b-2 border-slate-900">
@@ -138,7 +147,7 @@ export const PrintShippingLabelModal: React.FC<PrintShippingLabelModalProps> = (
                 </div>
               ) : (
                 <div className="p-1.5 border border-slate-400 rounded text-center">
-                  <span className="text-[9px] font-bold block text-emerald-800">PREPAID ORDER</span>
+                  <span className="text-[9px] font-bold block text-[#166534]">PREPAID ORDER</span>
                   <span className="text-xs font-bold font-mono">NO CASH DUE</span>
                 </div>
               )}
@@ -154,11 +163,16 @@ export const PrintShippingLabelModal: React.FC<PrintShippingLabelModalProps> = (
         </div>
 
         {/* Modal Buttons */}
-        <div className="flex justify-end gap-3 pt-2">
-          <Button variant="outline" onClick={onClose}>
+        <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-line">
+          <Button variant="outline" className="min-h-[44px]" onClick={onClose}>
             Close
           </Button>
-          <Button variant="primary" leftIcon={<Printer className="w-4 h-4" />} onClick={handlePrint}>
+          <Button
+            variant="primary"
+            className="min-h-[44px]"
+            leftIcon={<Printer className="w-4 h-4" />}
+            onClick={handlePrint}
+          >
             Print Waybill Label
           </Button>
         </div>

@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { layoutViewport, toLayoutRect } from '../../utils/uiZoom';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -83,8 +84,9 @@ function computeMenuCoords(
   optionCount: number,
   placement: 'auto' | 'bottom' | 'top'
 ): MenuCoords {
+  const vp = layoutViewport();
   const estimatedHeight = Math.min(MAX_MENU_HEIGHT, Math.max(52, optionCount * 38 + 14));
-  const spaceBelow = window.innerHeight - rect.bottom - MENU_GAP - VIEWPORT_PADDING;
+  const spaceBelow = vp.height - rect.bottom - MENU_GAP - VIEWPORT_PADDING;
   const spaceAbove = rect.top - MENU_GAP - VIEWPORT_PADDING;
 
   let openUpward = false;
@@ -101,8 +103,8 @@ function computeMenuCoords(
 
   const minWidth = Math.max(rect.width, 84);
   let left = rect.left;
-  if (left + minWidth > window.innerWidth - VIEWPORT_PADDING) {
-    left = Math.max(VIEWPORT_PADDING, window.innerWidth - VIEWPORT_PADDING - minWidth);
+  if (left + minWidth > vp.width - VIEWPORT_PADDING) {
+    left = Math.max(VIEWPORT_PADDING, vp.width - VIEWPORT_PADDING - minWidth);
   }
   if (left < VIEWPORT_PADDING) {
     left = VIEWPORT_PADDING;
@@ -110,7 +112,7 @@ function computeMenuCoords(
 
   return openUpward
     ? {
-        bottom: window.innerHeight - rect.top + MENU_GAP,
+        bottom: vp.height - rect.top + MENU_GAP,
         left,
         minWidth,
         maxHeight,
@@ -210,7 +212,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     const updatePosition = useCallback(() => {
       const triggerEl = triggerRef.current;
       if (!triggerEl || !triggerEl.isConnected) return;
-      const rect = triggerEl.getBoundingClientRect();
+      // Screen pixels → the zoomed page's pixels, since the menu is positioned inside it
+      const rect = toLayoutRect(triggerEl.getBoundingClientRect());
       setCoords(computeMenuCoords(rect, resolvedOptions.length, placement));
     }, [resolvedOptions.length, placement]);
 

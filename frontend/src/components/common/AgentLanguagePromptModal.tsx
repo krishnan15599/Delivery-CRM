@@ -71,7 +71,7 @@ export const AgentLanguagePromptModal: React.FC = () => {
         </div>
 
         {error && (
-          <p className="mt-3 text-xs text-[#D9383A]">{error}</p>
+          <p className="mt-3 text-xs text-danger-ink">{error}</p>
         )}
 
         <button

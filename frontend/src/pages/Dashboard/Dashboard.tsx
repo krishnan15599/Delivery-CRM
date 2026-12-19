@@ -1,45 +1,74 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import {
-  AlertTriangle,
-  UserPlus,
-  Plus,
-  RefreshCw,
-  Wallet,
-  CheckCircle2,
-  Users,
-  TrendingUp,
-  Package,
-  Truck,
-  Clock,
-  ArrowUpRight,
-  Sparkles,
-} from 'lucide-react';
+import { AlertTriangle, Plus, RefreshCw, Search, Sparkles, UserPlus } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-} from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import { deliveryService } from '../../services/deliveryService';
 import { agentService } from '../../services/agentService';
-import { useToast } from '../../components/common';
+import { useToast, Skeleton, StatusBadge } from '../../components/common';
+import { useCollections } from '../../hooks/queries/useCollectionQueries';
+import { useNotifications } from '../../hooks/queries/useNotificationQueries';
+import { cn } from '../../utils/cn';
 import type { Delivery } from '../../types/delivery';
 import type { Agent } from '../../types/agent';
+import type { PaymentMode } from '../../types/collection';
+import { SegTabs } from './SegTabs';
+import { LiveFleetCard } from './LiveFleetCard';
+import {
+  GROUP_META,
+  PIPELINE,
+  avatarColor,
+  formatClock,
+  formatDayMonth,
+  formatInr,
+  formatUpdated,
+  groupOf,
+  initials,
+  localDayKey,
+  parseWhen,
+  type StatusGroup,
+} from './dashboardData';
+
+type ShipmentTab = 'all' | StatusGroup;
+
+const SHIPMENT_TABS: { id: ShipmentTab; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'transit', label: 'In transit' },
+  { id: 'pre', label: 'Pre-dispatch' },
+  { id: 'exc', label: 'Exceptions' },
+  { id: 'done', label: 'Delivered' },
+];
+
+const MODE_COLORS: Record<PaymentMode, string> = { Card: '#C8F05A', Cash: '#5AB4FF', UPI: '#FF9F43' };
+const MODES: PaymentMode[] = ['Card', 'Cash', 'UPI'];
+const DONUT_C = 339.3; // 2πr, r = 54
+
+const CARD = 'card-lift bg-surface border border-line rounded-2xl';
+const CARD_TITLE = 'm-0 font-head text-[18px] font-semibold text-ink';
+const KPI_CARD = `${CARD} animate-rise p-[20px] flex flex-col gap-[12px] min-w-0`;
+const KPI_VALUE = 'font-head text-[36px] font-semibold tracking-[-0.03em] leading-none text-ink tabular-nums';
+
+const createdAt = (d: Delivery) => parseWhen(d.createdAt ?? d.date);
+const updatedAt = (d: Delivery) => parseWhen(d.updatedAt ?? d.createdAt ?? d.date);
 
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const toast = useToast();
-  const { user, isGuest } = useAuth();
+  const { isGuest, role } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<ShipmentTab>('all');
+  const [loadedAt, setLoadedAt] = useState(() => new Date());
+  const [fleetRefreshKey, setFleetRefreshKey] = useState(0);
+  const [search, setSearch] = useState('');
+
+  const { data: collectionData, isLoading: collectionsLoading, refetch: refetchCollections } = useCollections({
+    pageSize: 100,
+  });
+  // Shared polled feed (same request as the sidebar badge and the bell)
+  const { data: notifData } = useNotifications();
 
   const loadDashboardData = useCallback(async () => {
     try {
@@ -52,6 +81,7 @@ export const Dashboard: React.FC = () => {
 
       setDeliveries(delRes.data || []);
       setAgents(agRes.data || []);
+      setLoadedAt(new Date());
     } catch {
       setError('Failed to load dashboard data. Please try again.');
       toast.error('Failed to load dashboard data. Please refresh.');
@@ -64,612 +94,764 @@ export const Dashboard: React.FC = () => {
     loadDashboardData();
   }, [loadDashboardData]);
 
-  // Real delivery counts
-  const totalCount = deliveries.length;
-  const createdCount = deliveries.filter(
-    (d) => !d.agentId || ['Order Created', 'Received at Hub', 'Ready for Dispatch'].includes(d.status)
-  ).length;
-  const assignedCount = deliveries.filter(
-    (d) => d.agentId && d.status === 'Assigned'
-  ).length;
-  const inTransitCount = deliveries.filter(
-    (d) => d.status === 'Out for Delivery' || d.status === 'Picked Up'
-  ).length;
-  const deliveredCount = deliveries.filter((d) => d.status === 'Delivered').length;
+  const refreshAll = () => {
+    void loadDashboardData();
+    void refetchCollections();
+    setFleetRefreshKey((k) => k + 1);
+  };
 
-  // Real financial metrics
-  const cashToCollect = deliveries
-    .filter((d) => d.paymentStatus !== 'Paid' && d.paymentStatus !== 'paid')
-    .reduce((sum, d) => sum + (d.codAmount || d.amount || 0), 0);
+  const initialLoading = loading && deliveries.length === 0 && agents.length === 0;
 
-  const collectedSoFar = deliveries
-    .filter((d) => d.paymentStatus === 'Paid' || d.paymentStatus === 'paid')
-    .reduce((sum, d) => sum + (d.codAmount || d.amount || 0), 0);
+  // ── Delivery metrics ──
+  const stats = useMemo(() => {
+    const byStatus = new Map<string, number>();
+    const byGroup: Record<StatusGroup, number> = { pre: 0, transit: 0, done: 0, exc: 0 };
+    let orderValue = 0;
+    let codValue = 0;
+    deliveries.forEach((d) => {
+      byStatus.set(d.status, (byStatus.get(d.status) ?? 0) + 1);
+      byGroup[groupOf(d.status)] += 1;
+      orderValue += Number(d.amount) || 0;
+      codValue += Number(d.codAmount ?? 0) || 0;
+    });
 
-  const unpaidCount = deliveries.filter(
-    (d) => d.paymentStatus !== 'Paid' && d.paymentStatus !== 'paid'
-  ).length;
-  const paidCount = deliveries.filter(
-    (d) => d.paymentStatus === 'Paid' || d.paymentStatus === 'paid'
-  ).length;
+    // Shipments created per day, last 5 days (sparkline), today last
+    const days = [4, 3, 2, 1, 0].map((offset) => {
+      const day = new Date(loadedAt);
+      day.setHours(0, 0, 0, 0);
+      day.setDate(day.getDate() - offset);
+      return day;
+    });
+    const perDay = days.map(() => 0);
+    const keys = days.map(localDayKey);
+    deliveries.forEach((d) => {
+      const at = createdAt(d);
+      if (!at) return;
+      const i = keys.indexOf(localDayKey(at));
+      if (i >= 0) perDay[i] += 1;
+    });
 
-  // Real agent metrics
-  const activeAgentsCount = agents.filter(
-    (a) => a.status === 'Active' || a.status === 'On Delivery'
-  ).length;
-  const offDutyCount = agents.filter(
-    (a) => a.status === 'Off Duty' || a.status === 'Inactive'
-  ).length;
+    const outForDelivery = byStatus.get('Out for Delivery') ?? 0;
+    const finished = byGroup.done + byGroup.exc;
+    return {
+      byStatus,
+      byGroup,
+      orderValue,
+      codValue,
+      days,
+      perDay,
+      today: perDay[4],
+      yesterday: perDay[3],
+      outForDelivery,
+      assignedOrPicked: byGroup.transit - outForDelivery,
+      successRate: finished > 0 ? Math.round((byGroup.done / finished) * 100) : 0,
+      finished,
+    };
+  }, [deliveries, loadedAt]);
 
-  const successRate =
-    totalCount > 0 ? Math.round((deliveredCount / totalCount) * 100) : 0;
+  const cashWithCouriers = useMemo(() => {
+    const holders = agents.filter((a) => (a.pendingCashAmount || 0) > 0);
+    return { amount: holders.reduce((s, a) => s + (a.pendingCashAmount || 0), 0), holders: holders.length };
+  }, [agents]);
 
-  // Pipeline stage relative bar widths
-  const maxStageCount = Math.max(createdCount, assignedCount, inTransitCount, deliveredCount, 1);
-
-  // Dynamic Weekly deliveries chart data computed from real deliveries
-  const chartData = useMemo(() => {
-    const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const today = new Date();
-    const daysMap: Record<string, { day: string; delivered: number; pending: number; failed: number }> = {};
-    const dayKeys: string[] = [];
-
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(today.getDate() - i);
-      const dayName = daysOfWeek[d.getDay()];
-      const dateStr = d.toISOString().slice(0, 10);
-      daysMap[dateStr] = { day: dayName, delivered: 0, pending: 0, failed: 0 };
-      dayKeys.push(dateStr);
-    }
-
-    let matchedAny = false;
-    deliveries.forEach((del) => {
-      const dStr = String(del.date || del.createdAt || '').slice(0, 10);
-      if (daysMap[dStr]) {
-        matchedAny = true;
-        if (del.status === 'Delivered') daysMap[dStr].delivered++;
-        else if (['Failed', 'Returned to Hub', 'Returned to Merchant'].includes(del.status)) daysMap[dStr].failed++;
-        else daysMap[dStr].pending++;
+  // ── Collections (same data as the Collections page) ──
+  const collections = useMemo(() => {
+    const list = collectionData?.data ?? [];
+    const byMode: Record<PaymentMode, number> = { Card: 0, Cash: 0, UPI: 0 };
+    const byStatus = {
+      Settled: { n: 0, amount: 0 },
+      Collected: { n: 0, amount: 0 },
+      Pending: { n: 0, amount: 0 },
+    };
+    let total = 0;
+    list.forEach((c) => {
+      const amount = Number(c.amount) || 0;
+      total += amount;
+      if (c.paymentMode in byMode) byMode[c.paymentMode] += amount;
+      if (c.status in byStatus) {
+        byStatus[c.status].n += 1;
+        byStatus[c.status].amount += amount;
       }
     });
 
-    if (!matchedAny && deliveries.length > 0) {
-      const dateGroups = new Map<string, { day: string; delivered: number; pending: number; failed: number }>();
-      deliveries.forEach((del) => {
-        const dStr = String(del.date || del.createdAt || '').slice(0, 10) || 'Recent';
-        const parsedDate = new Date(dStr);
-        const dayName = isNaN(parsedDate.getTime()) ? dStr.slice(-5) : daysOfWeek[parsedDate.getDay()];
-        const cur = dateGroups.get(dStr) || { day: dayName, delivered: 0, pending: 0, failed: 0 };
-        if (del.status === 'Delivered') cur.delivered++;
-        else if (['Failed', 'Returned to Hub', 'Returned to Merchant'].includes(del.status)) cur.failed++;
-        else cur.pending++;
-        dateGroups.set(dStr, cur);
+    const live = MODES.filter((m) => byMode[m] > 0);
+    const gap = live.length > 1 ? 3 : 0;
+    const usable = DONUT_C - gap * live.length;
+    // Each segment starts where the previous one (plus a small gap) ended
+    const lens = live.map((m) => (total > 0 ? (byMode[m] / total) * usable : 0));
+    const segments = live.map((m, i) => ({
+      mode: m,
+      len: lens[i],
+      offset: -lens.slice(0, i).reduce((s, l) => s + l + gap, 0),
+    }));
+
+    return {
+      count: list.length,
+      total,
+      byMode,
+      byStatus,
+      segments,
+      settledPct: total > 0 ? Math.round((byStatus.Settled.amount / total) * 100) : 0,
+    };
+  }, [collectionData]);
+
+  // ── Top couriers ──
+  const topCouriers = useMemo(() => {
+    const rated = agents.filter((a) => (a.rating || 0) > 0);
+    const avgRating = rated.length ? rated.reduce((s, a) => s + a.rating, 0) / rated.length : null;
+    const list = [...agents]
+      .sort((a, b) => (b.completedDeliveriesCount || 0) - (a.completedDeliveriesCount || 0))
+      .slice(0, 5)
+      .map((a) => {
+        const done = a.completedDeliveriesCount || 0;
+        const attempts = done + (a.failedDeliveriesCount || 0);
+        return { agent: a, done, rate: attempts > 0 ? Math.round((done / attempts) * 1000) / 10 : null };
       });
-
-      return Array.from(dateGroups.entries())
-        .sort(([a], [b]) => a.localeCompare(b))
-        .slice(-7)
-        .map(([, val]) => val);
-    }
-
-    return dayKeys.map((k) => daysMap[k]);
-  }, [deliveries]);
-
-  // Real agents list
-  const displayAgents = useMemo(() => {
-    return agents.slice(0, 5).map((ag) => {
-      const completed = ag.completedDeliveriesCount || 0;
-      const assigned = ag.assignedDeliveriesCount || 0;
-      const target = completed + assigned || 1;
-      const pct = target > 0 ? Math.round((completed / target) * 100) : 0;
-      const initials = ag.name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase();
-
-      return {
-        id: ag.id,
-        name: ag.name,
-        initials,
-        completed,
-        target,
-        pct,
-      };
-    });
+    return { list, avgRating };
   }, [agents]);
 
-  // Real filtered deliveries
-  const filteredDeliveries = useMemo(() => {
-    if (statusFilter === 'all') return deliveries;
-
-    return deliveries.filter((d) => {
-      if (statusFilter === 'delivered') return d.status === 'Delivered';
-      if (statusFilter === 'transit') return d.status === 'Out for Delivery' || d.status === 'Picked Up';
-      if (statusFilter === 'pending') return ['Order Created', 'Received at Hub', 'Ready for Dispatch', 'Assigned'].includes(d.status);
-      if (statusFilter === 'failed') return ['Failed', 'Returned to Hub', 'Returned to Merchant'].includes(d.status);
-      return true;
+  // ── Activity: latest status changes across the loaded deliveries ──
+  const activity = useMemo(() => {
+    const events: { key: string; d: Delivery; status: string; note?: string; at: Date }[] = [];
+    deliveries.forEach((d) => {
+      if (d.timeline && d.timeline.length > 0) {
+        d.timeline.forEach((e, i) => {
+          const at = parseWhen(e.timestamp);
+          if (at) events.push({ key: `${d.id}-${i}`, d, status: e.status, note: e.note, at });
+        });
+      } else {
+        const at = updatedAt(d);
+        if (at) events.push({ key: `${d.id}-now`, d, status: d.status, at });
+      }
     });
-  }, [deliveries, statusFilter]);
+    return events.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 7);
+  }, [deliveries]);
 
-  // Greeting helper
-  const greeting = useMemo(() => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
-  }, []);
+  // ── Shipments table ──
+  const tabCounts = useMemo(
+    () => ({ all: deliveries.length, ...stats.byGroup }) as Record<ShipmentTab, number>,
+    [deliveries.length, stats.byGroup]
+  );
+  const filteredDeliveries = useMemo(
+    () => (statusFilter === 'all' ? deliveries : deliveries.filter((d) => groupOf(d.status) === statusFilter)),
+    [deliveries, statusFilter]
+  );
 
-  const todayFormatted = useMemo(() => {
-    return new Date().toLocaleDateString('en-GB', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    });
-  }, []);
+  const liveLine = useMemo(() => {
+    const d = loadedAt;
+    const weekday = d.toLocaleDateString('en-GB', { weekday: 'short' });
+    return `${weekday} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })} ${d.getFullYear()}, ${formatClock(d)}`;
+  }, [loadedAt]);
 
-  const formatInr = (num: number) => {
-    return num > 0 ? `₹${num.toLocaleString('en-IN')}` : 'Prepaid';
+  const sparkMax = Math.max(...stats.perDay, 1);
+  const pipeMax = Math.max(...PIPELINE.map((p) => stats.byStatus.get(p.status) ?? 0), 1);
+  const unread = notifData?.unreadCount ?? 0;
+
+  const onSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = search.trim();
+    navigate(q ? `/deliveries?search=${encodeURIComponent(q)}` : '/deliveries');
   };
 
-  const getStatusClass = (status: string) => {
-    const s = status.toLowerCase();
-    if (s.includes('delivered')) return 'bg-[#DDF3E7] text-[#1E8E5A]';
-    if (s.includes('transit') || s.includes('picked')) return 'bg-[#E0EAFB] text-[#2563C9]';
-    if (s.includes('pending') || s.includes('assigned')) return 'bg-[#FCEFCF] text-[#A66A00]';
-    if (s.includes('fail') || s.includes('return')) return 'bg-[#FADFDF] text-[#C23B3B]';
-    return 'bg-canvas text-muted';
-  };
-
-  const getStatusLabel = (status: string) => {
-    const s = status.toLowerCase();
-    if (s.includes('delivered')) return 'Delivered';
-    if (s.includes('transit') || s.includes('picked')) return 'Out for delivery';
-    if (s.includes('pending') || s.includes('assigned')) return 'Awaiting agent';
-    if (s.includes('fail') || s.includes('return')) return 'Failed';
-    return status;
-  };
+  const deltaPct =
+    stats.yesterday > 0 ? Math.round(((stats.today - stats.yesterday) / stats.yesterday) * 100) : null;
 
   return (
-    <div className="space-y-5 max-w-[1280px] mx-auto">
-      {/* ── 1. Hello / Header Section ── */}
-      <section className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl px-5 py-5 sm:px-7 sm:py-6 text-white bg-linear-to-br from-brand-500 via-brand-600 to-brand-800 shadow-[0_18px_40px_-18px_rgb(110_79_224/0.65)]">
-        {/* decoration */}
-        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 w-72 h-72 rounded-full bg-white/10" />
-        <span aria-hidden="true" className="pointer-events-none absolute right-40 -bottom-24 w-56 h-56 rounded-full bg-white/[0.06]" />
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgb(255_255_255/0.18),transparent_45%)]" />
-
-        <div className="relative">
-          <p className="text-[12px] font-semibold text-white/70 uppercase tracking-[0.12em]">{todayFormatted}</p>
-          <div className="flex items-center gap-2.5 flex-wrap mt-1.5">
-            <h1 className="text-[24px] sm:text-[30px] font-extrabold font-head leading-tight tracking-[-0.03em]">
-              {greeting}, {user?.name?.split(' ')[0] || 'Admin'} 👋
-            </h1>
+    <div className="flex flex-col gap-[20px]">
+      {/* ── Header ── */}
+      <header className="flex flex-wrap items-end justify-between gap-[16px]">
+        <div className="flex flex-col gap-[6px] min-w-0">
+          <div className="flex items-center gap-[8px] flex-wrap text-[12px] text-muted">
+            <span className="w-[8px] h-[8px] rounded-full bg-lime animate-blink" aria-hidden="true" />
+            <span>Live · {liveLine}</span>
             {isGuest && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 ring-1 ring-white/25 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-                <Sparkles className="w-3 h-3" />
+              <span className="inline-flex items-center gap-[4px] rounded-full bg-[rgb(200_240_90/0.12)] text-lime px-[8px] py-[2px] text-[11px] font-medium">
+                <Sparkles className="w-[12px] h-[12px]" />
                 Guest demo
               </span>
             )}
           </div>
-          <p className="text-[13px] text-white/80 mt-1.5">
-            {createdCount > 0 ? (
-              <>
-                <span className="inline-flex items-center rounded-full bg-amber-300 text-amber-950 font-bold px-2 py-0.5 text-[11px] mr-1.5">
-                  {createdCount}
-                </span>
-                {createdCount === 1 ? 'delivery is' : 'deliveries are'} waiting for an agent
-              </>
-            ) : (
-              'All deliveries are assigned and on schedule'
-            )}
-          </p>
+          <h1 className="m-0 font-head text-[32px] font-semibold tracking-[-0.03em] leading-tight text-ink">
+            Operations overview
+          </h1>
         </div>
 
-        <div className="relative flex items-center gap-2 flex-wrap">
+        <div className="flex flex-wrap items-center gap-[10px]">
+          <form role="search" onSubmit={onSearch} className="w-[280px] max-w-full">
+            <label className="flex items-center gap-[8px] h-[44px] px-[14px] bg-surface border border-slate-200 rounded-[12px] text-muted focus-within:border-line-strong focus-within:ring-4 focus-within:ring-brand-100 transition-colors">
+              <Search className="w-[16px] h-[16px] shrink-0" aria-hidden="true" />
+              <span className="sr-only">Search deliveries</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search tracking, customer, courier"
+                className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[14px] text-ink placeholder:text-muted"
+              />
+            </label>
+          </form>
           <button
             type="button"
-            onClick={loadDashboardData}
+            onClick={refreshAll}
             title="Refresh dashboard data"
-            aria-label="Refresh dashboard data"
-            className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20 hover:bg-white/20 text-white transition-colors cursor-pointer"
+            className="h-[44px] px-[14px] inline-flex items-center gap-[8px] bg-surface border border-slate-200 rounded-[12px] text-ink text-[14px] hover:bg-hover hover:border-line-strong transition-colors cursor-pointer"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={cn('w-[16px] h-[16px]', loading && 'animate-spin')} aria-hidden="true" />
+            <span>Refresh</span>
           </button>
-
           <button
             type="button"
             onClick={() => navigate('/customers/add')}
-            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white/10 ring-1 ring-white/20 hover:bg-white/20 text-white font-semibold text-[12px] transition-colors cursor-pointer"
+            className="h-[44px] px-[14px] inline-flex items-center gap-[8px] bg-surface border border-slate-200 rounded-[12px] text-ink text-[14px] hover:bg-hover hover:border-line-strong transition-colors cursor-pointer"
           >
-            <UserPlus className="w-4 h-4" />
+            <UserPlus className="w-[16px] h-[16px]" aria-hidden="true" />
             <span>Add customer</span>
           </button>
-
           <button
             type="button"
             onClick={() => navigate('/deliveries/new')}
-            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white hover:bg-brand-50 text-brand-700 font-bold text-[12px] transition-colors cursor-pointer shadow-md"
+            className="h-[44px] px-[18px] inline-flex items-center gap-[8px] bg-lime hover:bg-brand-800 rounded-[12px] text-on-brand text-[14px] font-semibold transition-colors cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-[16px] h-[16px]" strokeWidth={2.4} aria-hidden="true" />
             <span>New delivery</span>
           </button>
         </div>
-      </section>
+      </header>
 
       {/* In-page Error Banner */}
       {error && (
-        <div className="p-3.5 bg-[#FADFDF] border border-[#C23B3B]/30 rounded-xl flex items-center justify-between text-[#C23B3B] text-xs">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="px-[16px] py-[12px] bg-[rgb(255_107_107/0.1)] border border-[rgb(255_107_107/0.3)] rounded-[12px] flex items-center justify-between gap-[12px] text-danger-ink text-[13px]"
+        >
+          <div className="flex items-center gap-[8px]">
+            <AlertTriangle className="w-[16px] h-[16px] shrink-0" />
             <span>{error}</span>
           </div>
-          <button
-            type="button"
-            onClick={loadDashboardData}
-            className="text-xs font-semibold underline cursor-pointer"
-          >
+          <button type="button" onClick={refreshAll} className="font-semibold underline cursor-pointer min-h-[32px]">
             Retry
           </button>
         </div>
       )}
 
-      {/* ── 2. KPIs Section ── */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-muted">Cash to collect</span>
-            <span className="w-10 h-10 rounded-xl bg-[#FCEFCF] text-[#A66A00] flex items-center justify-center">
-              <Wallet className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="text-[26px] font-extrabold text-ink font-head mt-3 mb-1 tabular-nums tracking-tight leading-none">
-            ₹{cashToCollect.toLocaleString('en-IN')}
-          </div>
-          <div className="text-xs font-medium text-[#A66A00]">
-            {unpaidCount} orders pending payment
-          </div>
-        </div>
-
-        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-muted">Collected so far</span>
-            <span className="w-10 h-10 rounded-xl bg-[#DDF3E7] text-[#1E8E5A] flex items-center justify-center">
-              <CheckCircle2 className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="text-[26px] font-extrabold text-ink font-head mt-3 mb-1 tabular-nums tracking-tight leading-none">
-            ₹{collectedSoFar.toLocaleString('en-IN')}
-          </div>
-          <div className="text-xs font-medium text-[#1E8E5A]">
-            {paidCount} orders successfully settled
-          </div>
-        </div>
-
-        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-muted">Agents on duty</span>
-            <span className="w-10 h-10 rounded-xl bg-[#E0EAFB] text-[#2563C9] flex items-center justify-center">
-              <Users className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="text-[26px] font-extrabold text-ink font-head mt-3 mb-1 tabular-nums tracking-tight leading-none">
-            {activeAgentsCount} <span className="text-sm font-semibold text-muted">of {agents.length}</span>
-          </div>
-          <div className="text-xs font-medium text-muted">
-            {offDutyCount} off duty / inactive
-          </div>
-        </div>
-
-        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-muted">Completion rate</span>
-            <span className="w-10 h-10 rounded-xl bg-brand-600/10 text-brand-600 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="text-[26px] font-extrabold text-ink font-head mt-3 mb-1 tabular-nums tracking-tight leading-none">
-            {successRate}%
-          </div>
-          <div className="text-xs font-medium text-[#1E8E5A]">
-            {deliveredCount} of {totalCount} completed
-          </div>
-        </div>
-      </section>
-
-      {/* ── 3. Signature Pipeline ── */}
-      <section className="bg-white border border-line rounded-2xl p-5 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-base font-bold text-ink font-head">
-              Today’s delivery flow
-            </h2>
-            <p className="text-xs text-muted">Live pipeline across all order stages</p>
-          </div>
-          <span className="rounded-full bg-canvas border border-line px-3 py-1 text-xs font-semibold text-ink">
-            {totalCount} total orders
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0">
-          {/* Stage 1: Created */}
-          <div className="lg:pr-5 lg:border-r border-line lg:border-dashed">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-muted mb-1.5">
-              <Package className="w-3.5 h-3.5 text-[#8AA3A0]" />
-              <span>Created</span>
-            </div>
-            <div className="text-2xl font-bold text-ink font-head leading-none tabular-nums">
-              {createdCount}
-            </div>
-            <div className="h-2 rounded-full bg-canvas overflow-hidden mt-2.5">
-              <div
-                className="h-full rounded-full bg-brand-400 transition-all duration-300 origin-left animate-bar-grow"
-                style={{ width: `${Math.round((createdCount / maxStageCount) * 100)}%` }}
-              />
-            </div>
-            <div className="text-xs text-muted mt-2">
-              Waiting to be assigned: {createdCount}
-            </div>
-          </div>
-
-          {/* Stage 2: Assigned */}
-          <div className="lg:px-5 lg:border-r border-line lg:border-dashed">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-muted mb-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#A66A00]" />
-              <span>Assigned</span>
-            </div>
-            <div className="text-2xl font-bold text-ink font-head leading-none tabular-nums">
-              {assignedCount}
-            </div>
-            <div className="h-2 rounded-full bg-canvas overflow-hidden mt-2.5">
-              <div
-                className="h-full rounded-full bg-[#A66A00] transition-all duration-300 origin-left animate-bar-grow"
-                style={{ width: `${Math.round((assignedCount / maxStageCount) * 100)}%` }}
-              />
-            </div>
-            <div className="text-xs text-muted mt-2">
-              Agent accepted: {assignedCount}
-            </div>
-          </div>
-
-          {/* Stage 3: Out for delivery */}
-          <div className="lg:px-5 lg:border-r border-line lg:border-dashed">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-muted mb-1.5">
-              <Truck className="w-3.5 h-3.5 text-[#2563C9]" />
-              <span>Out for delivery</span>
-            </div>
-            <div className="text-2xl font-bold text-ink font-head leading-none tabular-nums">
-              {inTransitCount}
-            </div>
-            <div className="h-2 rounded-full bg-canvas overflow-hidden mt-2.5">
-              <div
-                className="h-full rounded-full bg-[#2563C9] transition-all duration-300 origin-left animate-bar-grow"
-                style={{ width: `${Math.round((inTransitCount / maxStageCount) * 100)}%` }}
-              />
-            </div>
-            <div className="text-xs text-muted mt-2">
-              On the road right now: {inTransitCount}
-            </div>
-          </div>
-
-          {/* Stage 4: Delivered */}
-          <div className="lg:pl-5">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-muted mb-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#1E8E5A]" />
-              <span>Delivered</span>
-            </div>
-            <div className="text-2xl font-bold text-ink font-head leading-none tabular-nums">
-              {deliveredCount}
-            </div>
-            <div className="h-2 rounded-full bg-canvas overflow-hidden mt-2.5">
-              <div
-                className="h-full rounded-full bg-[#1E8E5A] transition-all duration-300 origin-left animate-bar-grow"
-                style={{ width: `${Math.round((deliveredCount / maxStageCount) * 100)}%` }}
-              />
-            </div>
-            <div className="text-xs text-muted mt-2">{successRate}% completed</div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 4. Two Columns: Chart & Agents ── */}
-      <section className="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4">
-        {/* Deliveries this week chart */}
-        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
-            <div>
-              <h2 className="text-base font-bold text-ink font-head">
-                Deliveries this week
-              </h2>
-              <p className="text-xs text-muted">Completed vs. pending &amp; failed per day</p>
-            </div>
-            <div className="flex items-center gap-3 text-xs text-muted">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-[3px] bg-[#1E8E5A]" /> Delivered
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-[3px] bg-[#A66A00]" /> Pending
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-[3px] bg-[#C23B3B]" /> Failed
-              </span>
-            </div>
-          </div>
-
-          <div className="h-[170px] w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} barCategoryGap="22%">
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#667085', fontSize: 12 }} />
-                <YAxis hide />
-                <Tooltip
-                  cursor={{ fill: 'rgba(15,42,46,0.03)' }}
-                  contentStyle={{
-                    backgroundColor: '#6E4FE0',
-                    borderRadius: '10px',
-                    border: 'none',
-                    color: '#fff',
-                    fontSize: '12px',
+      {/* ── KPIs ── */}
+      <section aria-label="Key metrics" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[16px]">
+        <div className={KPI_CARD} style={{ animationDelay: '50ms' }}>
+          <div className="text-[13px] text-muted">Shipments today</div>
+          <div className="flex items-end justify-between gap-[8px]">
+            {initialLoading ? <Skeleton className="h-[36px] w-[64px]" /> : <div className={KPI_VALUE}>{stats.today}</div>}
+            <div className="flex items-end gap-[4px] h-[40px]" aria-hidden="true">
+              {stats.perDay.map((v, i) => (
+                <div
+                  key={i}
+                  title={`${formatDayMonth(stats.days[i])}: ${v}`}
+                  className="w-[9px] rounded-[3px] animate-grow-y origin-bottom"
+                  style={{
+                    height: `${Math.max(4, Math.round((v / sparkMax) * 40))}px`,
+                    background: i === 4 ? '#C8F05A' : '#2E3D4F',
+                    animationDelay: `${300 + i * 80}ms`,
                   }}
                 />
-                <Bar dataKey="delivered" stackId="a" fill="#1E8E5A" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="pending" stackId="a" fill="#A66A00" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="failed" stackId="a" fill="#C23B3B" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+              ))}
+            </div>
+          </div>
+          <div className="text-[12px] text-muted">
+            {deltaPct !== null && (
+              <span className={cn('font-semibold', deltaPct >= 0 ? 'text-lime' : 'text-warn-ink')}>
+                {deltaPct >= 0 ? '+' : ''}
+                {deltaPct}%{' '}
+              </span>
+            )}
+            vs {stats.yesterday} on {formatDayMonth(stats.days[3])}
           </div>
         </div>
 
-        {/* Agents on duty */}
-        <div className="bg-white border border-line rounded-2xl p-5 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3.5">
-            <div>
-              <h2 className="text-base font-bold text-ink font-head">
-                Agents on duty
-              </h2>
-              <p className="text-xs text-muted">Stops completed today</p>
+        <div className={KPI_CARD} style={{ animationDelay: '100ms' }}>
+          <div className="text-[13px] text-muted">Delivery success</div>
+          {initialLoading ? (
+            <Skeleton className="h-[36px] w-[80px]" />
+          ) : (
+            <div className={KPI_VALUE}>
+              {stats.successRate}
+              <span className="text-[22px] text-muted">%</span>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/agents')}
-              className="inline-flex items-center gap-0.5 text-[#2563C9] hover:underline font-semibold text-xs cursor-pointer"
-            >
-              <span>View all</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </button>
+          )}
+          <div
+            className="h-[6px] rounded-[3px] bg-slate-200 flex overflow-hidden"
+            role="img"
+            aria-label={`${stats.byGroup.done} delivered, ${stats.byGroup.exc} exceptions`}
+          >
+            {stats.finished > 0 && (
+              <>
+                <div
+                  className="bg-lime animate-grow-x origin-left [animation-delay:300ms]"
+                  style={{ width: `${(stats.byGroup.done / stats.finished) * 100}%` }}
+                />
+                <div
+                  className="bg-warn animate-grow-x origin-left [animation-delay:500ms]"
+                  style={{ width: `${(stats.byGroup.exc / stats.finished) * 100}%` }}
+                />
+              </>
+            )}
           </div>
+          <div className="text-[12px] text-muted">
+            {stats.byGroup.done} delivered · {stats.byGroup.exc} exception{stats.byGroup.exc === 1 ? '' : 's'}
+          </div>
+        </div>
 
-          <div className="space-y-3 my-auto">
-            {displayAgents.length > 0 ? (
-              displayAgents.map((ag) => (
-                <div key={ag.id} className="grid grid-cols-[auto_1fr_auto] gap-2.5 items-center">
-                  <span className="w-8 h-8 rounded-full bg-brand-600/5 text-brand-600 border border-line flex items-center justify-center font-semibold text-xs">
-                    {ag.initials}
-                  </span>
+        <div className={KPI_CARD} style={{ animationDelay: '150ms' }}>
+          <div className="text-[13px] text-muted">In transit</div>
+          {initialLoading ? <Skeleton className="h-[36px] w-[48px]" /> : <div className={KPI_VALUE}>{stats.byGroup.transit}</div>}
+          <div className="flex gap-[6px] flex-wrap text-[12px]">
+            <span className="px-[8px] py-[3px] rounded-full bg-[rgb(90_180_255/0.14)] text-info-ink animate-pop [animation-delay:400ms]">
+              {stats.outForDelivery} out for delivery
+            </span>
+            <span className="px-[8px] py-[3px] rounded-full bg-[rgb(167_139_250/0.16)] text-violet-ink animate-pop [animation-delay:500ms]">
+              {stats.assignedOrPicked} assigned / picked
+            </span>
+          </div>
+        </div>
 
-                  <div className="min-w-0">
-                    <div className="font-semibold text-ink text-xs truncate">{ag.name}</div>
-                    <div className="h-1.5 rounded-full bg-canvas overflow-hidden mt-1.5">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 origin-left animate-bar-grow ${
-                          ag.pct < 50 ? 'bg-[#A66A00]' : 'bg-[#1E8E5A]'
-                        }`}
-                        style={{ width: `${ag.pct}%` }}
-                      />
-                    </div>
-                  </div>
+        <div className={KPI_CARD} style={{ animationDelay: '200ms' }}>
+          <div className="text-[13px] text-muted">Order value</div>
+          {initialLoading ? (
+            <Skeleton className="h-[36px] w-[120px]" />
+          ) : (
+            <div className={cn(KPI_VALUE, 'truncate')}>{formatInr(stats.orderValue)}</div>
+          )}
+          <div className="text-[12px] text-muted">
+            <span className="text-ink font-semibold">{formatInr(stats.codValue)}</span> cash on delivery
+            {stats.orderValue > 0 && ` · ${Math.round((stats.codValue / stats.orderValue) * 100)}%`}
+          </div>
+        </div>
 
-                  <div className="text-xs text-muted text-right whitespace-nowrap tabular-nums">
-                    <b className="text-ink">{ag.completed}</b>/{ag.target}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-center py-6 text-xs text-muted">
-                No field agents found.
-              </div>
+        <div className={KPI_CARD} style={{ animationDelay: '250ms' }}>
+          <div className="text-[13px] text-muted">Cash with couriers</div>
+          {initialLoading ? (
+            <Skeleton className="h-[36px] w-[120px]" />
+          ) : (
+            <div className={cn(KPI_VALUE, 'text-warn-ink truncate')}>{formatInr(cashWithCouriers.amount)}</div>
+          )}
+          <div className="text-[12px] text-muted">
+            {cashWithCouriers.holders > 0
+              ? `Held by ${cashWithCouriers.holders} courier${cashWithCouriers.holders === 1 ? '' : 's'}`
+              : 'No cash held right now'}
+            {role === 'Admin' && cashWithCouriers.holders > 0 && (
+              <>
+                {' · '}
+                <Link to="/collections" className="text-lime hover:text-brand-800">
+                  settle
+                </Link>
+              </>
             )}
           </div>
         </div>
       </section>
 
-      {/* ── 5. Recent Deliveries Table ── */}
-      <section className="bg-white border border-line rounded-2xl p-5 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
-          <div>
-            <h2 className="text-base font-bold text-ink font-head">
-              Recent deliveries
-            </h2>
-            <p className="text-xs text-muted">
-              Showing {filteredDeliveries.slice(0, 7).length} of {deliveries.length} latest orders
-            </p>
+      {/* ── Pipeline + Collections ── */}
+      <section className="flex flex-wrap gap-[16px]">
+        <div
+          className={cn(CARD, 'animate-rise [animation-delay:300ms] flex-[7_1_520px] min-w-0 p-[22px] flex flex-col gap-[18px]')}
+        >
+          <div className="flex justify-between items-baseline gap-[12px] flex-wrap">
+            <div>
+              <h2 className={CARD_TITLE}>Delivery pipeline</h2>
+              <div className="text-[12px] text-muted mt-[4px]">
+                {deliveries.length} shipment{deliveries.length === 1 ? '' : 's'} across all {PIPELINE.length} courier
+                statuses
+              </div>
+            </div>
+            <Link to="/deliveries" className="text-[13px] font-medium text-lime hover:text-brand-800">
+              View board →
+            </Link>
           </div>
-
-          {/* Filter Chips */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {[
-              { id: 'all', label: 'All' },
-              { id: 'delivered', label: 'Delivered' },
-              { id: 'transit', label: 'Out for delivery' },
-              { id: 'pending', label: 'Awaiting agent' },
-              { id: 'failed', label: 'Failed' },
-            ].map((chip) => {
-              const isActive = statusFilter === chip.id;
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  onClick={() => setStatusFilter(chip.id)}
-                  className={`border rounded-full px-3 py-1 text-xs transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-brand-600 text-white border-brand-600 font-medium'
-                      : 'border-line text-muted hover:bg-canvas'
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
+          <div className="overflow-x-auto">
+            <div className="min-w-[560px] flex flex-col gap-[10px]">
+              <div className="grid grid-cols-10 gap-[8px] text-[11px] uppercase tracking-[0.08em]">
+                {(['pre', 'transit', 'done', 'exc'] as StatusGroup[]).map((g) => (
+                  <div
+                    key={g}
+                    className={cn('pb-[6px] border-b-2', GROUP_META[g].text)}
+                    style={{
+                      gridColumn: `span ${PIPELINE.filter((p) => p.group === g).length}`,
+                      borderColor: GROUP_META[g].bar,
+                    }}
+                  >
+                    {GROUP_META[g].label} · {stats.byGroup[g]}
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-10 gap-[8px] items-end h-[180px]">
+                {PIPELINE.map((p, i) => {
+                  const n = stats.byStatus.get(p.status) ?? 0;
+                  return (
+                    <Link
+                      key={p.status}
+                      to={`/deliveries?status=${encodeURIComponent(p.status)}`}
+                      aria-label={`${p.label}: ${n} shipment${n === 1 ? '' : 's'}. Open in deliveries`}
+                      className="group flex flex-col items-stretch gap-[6px] rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                    >
+                      <div className="font-head text-[18px] font-semibold text-center text-ink tabular-nums">{n}</div>
+                      <div
+                        className="rounded-[8px_8px_4px_4px] animate-grow-y origin-bottom transition-[filter] duration-200 group-hover:brightness-125"
+                        style={{
+                          height: `${n > 0 ? Math.max(6, Math.round((n / pipeMax) * 130)) : 3}px`,
+                          background: GROUP_META[p.group].bar,
+                          opacity: n > 0 ? 1 : 0.35,
+                          animationDelay: `${400 + i * 60}ms`,
+                        }}
+                      />
+                    </Link>
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-10 gap-[8px] text-[11px] leading-[1.3] text-muted text-center" aria-hidden="true">
+                {PIPELINE.map((p) => (
+                  <div key={p.status}>{p.label}</div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse min-w-[640px] text-left">
+        <div
+          className={cn(CARD, 'animate-rise [animation-delay:350ms] flex-[5_1_380px] min-w-0 p-[22px] flex flex-col gap-[18px]')}
+        >
+          <div className="flex justify-between items-baseline gap-[12px]">
+            <div>
+              <h2 className={CARD_TITLE}>Collections</h2>
+              <div className="text-[12px] text-muted mt-[4px]">
+                {collectionsLoading
+                  ? 'Loading…'
+                  : `${collections.count} record${collections.count === 1 ? '' : 's'} · ${formatInr(collections.total)} total`}
+              </div>
+            </div>
+            {role === 'Admin' && (
+              <Link to="/collections" className="text-[13px] font-medium text-lime hover:text-brand-800">
+                Settle →
+              </Link>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-[24px]">
+            <div className="relative w-[148px] h-[148px] flex-none">
+              <svg
+                width="148"
+                height="148"
+                viewBox="0 0 140 140"
+                role="img"
+                aria-label={`Payment mode split: ${MODES.map(
+                  (m) => `${m} ${collections.total > 0 ? Math.round((collections.byMode[m] / collections.total) * 100) : 0}%`
+                ).join(', ')}`}
+                className="-rotate-90"
+              >
+                <circle cx="70" cy="70" r="54" fill="none" stroke="#1A2430" strokeWidth="16" />
+                {collections.segments.map((s, i) => (
+                  <circle
+                    key={s.mode}
+                    cx="70"
+                    cy="70"
+                    r="54"
+                    fill="none"
+                    stroke={MODE_COLORS[s.mode]}
+                    strokeWidth="16"
+                    strokeDasharray={`${s.len.toFixed(1)} ${DONUT_C}`}
+                    strokeDashoffset={s.offset.toFixed(1)}
+                    className="animate-seg"
+                    style={{ animationDelay: `${400 + i * 200}ms` }}
+                  />
+                ))}
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <div className="font-head text-[22px] font-semibold text-ink tabular-nums">{collections.settledPct}%</div>
+                <div className="text-[11px] text-muted">settled</div>
+              </div>
+            </div>
+            <ul className="flex-[1_1_160px] flex flex-col gap-[12px]">
+              {MODES.map((m) => (
+                <li key={m} className="flex items-center gap-[10px]">
+                  <span className="w-[10px] h-[10px] rounded-[3px]" style={{ background: MODE_COLORS[m] }} />
+                  <span className="flex-1 text-ink-2">{m}</span>
+                  <span className="font-semibold text-ink tabular-nums">{formatInr(collections.byMode[m])}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="grid grid-cols-3 gap-[10px]">
+            {(
+              [
+                ['Settled', 'text-lime'],
+                ['Collected', 'text-info-ink'],
+                ['Pending', 'text-warn-ink'],
+              ] as const
+            ).map(([k, color]) => (
+              <div key={k} className="p-[12px] rounded-[12px] bg-panel border border-line min-w-0">
+                <div className="text-[12px] text-muted">
+                  {k} · {collections.byStatus[k].n}
+                </div>
+                <div className={cn('font-head text-[17px] font-semibold mt-[4px] truncate tabular-nums', color)}>
+                  {formatInr(collections.byStatus[k].amount)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Fleet, couriers, activity ── */}
+      <section className="flex flex-wrap gap-[16px]">
+        <LiveFleetCard
+          agents={agents}
+          refreshKey={fleetRefreshKey}
+          className="animate-rise [animation-delay:400ms] flex-[6_1_380px] min-w-0"
+        />
+
+        <div
+          className={cn(CARD, 'animate-rise [animation-delay:450ms] flex-[3_1_240px] min-w-0 p-[22px] flex flex-col gap-[14px]')}
+        >
+          <div className="flex justify-between items-baseline gap-[8px]">
+            <div>
+              <h2 className={CARD_TITLE}>Top couriers</h2>
+              <div className="text-[12px] text-muted mt-[4px]">
+                Lifetime deliveries
+                {topCouriers.avgRating !== null && ` · fleet avg ★ ${topCouriers.avgRating.toFixed(2)}`}
+              </div>
+            </div>
+            <Link to="/agents" className="text-[13px] font-medium text-lime hover:text-brand-800 shrink-0">
+              All →
+            </Link>
+          </div>
+          {topCouriers.list.length > 0 ? (
+            <ul className="flex flex-col">
+              {topCouriers.list.map(({ agent: a, done, rate }, i) => (
+                <li key={a.id} className="flex flex-col gap-[8px] py-[10px] border-t border-[#1A2330]">
+                  <div className="flex items-center gap-[10px]">
+                    <span
+                      aria-hidden="true"
+                      className="w-[34px] h-[34px] rounded-full text-on-brand text-[12px] font-semibold flex items-center justify-center flex-none"
+                      style={{ background: avatarColor(a.id) }}
+                    >
+                      {initials(a.name)}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <Link
+                        to={`/agents/${a.id}`}
+                        className="block font-semibold text-ink truncate hover:text-lime transition-colors"
+                      >
+                        {a.name}
+                      </Link>
+                      <div className="text-[12px] text-muted truncate">
+                        {a.hubLocation || a.vehicleType}
+                        {a.rating > 0 && ` · ★ ${a.rating}`}
+                      </div>
+                    </div>
+                    <div className="font-head font-semibold text-[16px] text-ink tabular-nums">{done}</div>
+                  </div>
+                  <div className="flex items-center gap-[8px]">
+                    <div className="flex-1 h-[4px] rounded-[2px] bg-slate-200 overflow-hidden">
+                      {rate !== null && (
+                        <div
+                          className="h-full bg-lime animate-grow-x origin-left"
+                          style={{ width: `${rate}%`, animationDelay: `${600 + i * 100}ms` }}
+                        />
+                      )}
+                    </div>
+                    <span className="text-[11px] text-muted w-[40px] text-right tabular-nums">
+                      {rate !== null ? `${rate}%` : '—'}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="py-[24px] text-center text-[13px] text-muted">
+              {initialLoading ? 'Loading couriers…' : 'No field agents found.'}
+            </div>
+          )}
+        </div>
+
+        <div
+          className={cn(CARD, 'animate-rise [animation-delay:500ms] flex-[3_1_240px] min-w-0 p-[22px] flex flex-col gap-[14px]')}
+        >
+          <div className="flex justify-between items-baseline gap-[8px]">
+            <h2 className={CARD_TITLE}>Activity</h2>
+            {unread > 0 ? (
+              <Link to="/notifications" className="text-[12px] text-lime hover:text-brand-800">
+                {unread} unread
+              </Link>
+            ) : (
+              <span className="text-[12px] text-muted">Latest updates</span>
+            )}
+          </div>
+          {activity.length > 0 ? (
+            <ul className="list-stagger flex flex-col">
+              {activity.map((e) => {
+                const g = groupOf(e.status);
+                const color = e.status === 'Failed' ? '#FF6B6B' : g === 'pre' ? '#8B98A9' : GROUP_META[g].bar;
+                const ring = e.status === 'Failed' ? 'rgb(255 107 107 / 0.14)' : GROUP_META[g].ring;
+                const sameDay = localDayKey(e.at) === localDayKey(loadedAt);
+                return (
+                  <li key={e.key} className="flex gap-[12px] py-[10px]">
+                    <span
+                      aria-hidden="true"
+                      className="w-[10px] h-[10px] rounded-full mt-[4px] flex-none"
+                      style={{ background: color, boxShadow: `0 0 0 4px ${ring}` }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <Link
+                        to={`/deliveries/${e.d.id}`}
+                        className="block text-[13px] font-medium text-ink truncate hover:text-lime transition-colors"
+                      >
+                        {e.status} · <span className="font-mono text-[12px]">{e.d.trackingNumber}</span>
+                      </Link>
+                      <div className="text-[12px] text-muted mt-[2px] leading-[1.4] line-clamp-2">
+                        {e.d.customerName}
+                        {e.note ? ` — ${e.note}` : e.d.city ? `, ${e.d.city}` : ''}
+                      </div>
+                    </div>
+                    <time
+                      dateTime={e.at.toISOString()}
+                      className="text-[11px] text-muted font-mono whitespace-nowrap"
+                    >
+                      {sameDay ? formatClock(e.at) : formatDayMonth(e.at)}
+                    </time>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="py-[24px] text-center text-[13px] text-muted">
+              {initialLoading ? 'Loading activity…' : 'No delivery updates yet.'}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ── Shipments ── */}
+      <section className="bg-surface border border-line rounded-2xl p-[22px] flex flex-col gap-[16px]">
+        <div className="flex justify-between items-center gap-[12px] flex-wrap">
+          <div>
+            <h2 className={CARD_TITLE}>Shipments</h2>
+            <div className="text-[12px] text-muted mt-[4px]">
+              Showing {filteredDeliveries.length} of {deliveries.length} latest ·{' '}
+              <Link to="/deliveries" className="text-lime hover:text-brand-800">
+                all deliveries
+              </Link>
+            </div>
+          </div>
+          <SegTabs
+            aria-label="Filter shipments"
+            controls="dashboard-shipments"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            items={SHIPMENT_TABS.map((t) => ({ ...t, count: tabCounts[t.id] }))}
+          />
+        </div>
+
+        <div
+          id="dashboard-shipments"
+          role="tabpanel"
+          className="max-h-[560px] overflow-auto rounded-[12px] border border-line"
+        >
+          <table className="w-full min-w-[820px] border-separate border-spacing-0 text-[13px] text-left">
             <thead>
-              <tr className="border-b border-line text-xs font-medium text-muted">
-                <th className="py-2 px-2.5">Order</th>
-                <th className="py-2 px-2.5">Customer</th>
-                <th className="py-2 px-2.5">Agent</th>
-                <th className="py-2 px-2.5">Status</th>
-                <th className="py-2 px-2.5 text-right">To collect</th>
+              <tr>
+                {[
+                  ['Shipment', 'w-[22%]'],
+                  ['Customer', 'w-[24%]'],
+                  ['Courier', 'w-[20%]'],
+                  ['Status', 'w-[14%]'],
+                  ['COD', 'w-[10%] text-right'],
+                  ['Updated', 'w-[10%] text-right'],
+                ].map(([label, cls]) => (
+                  <th
+                    key={label}
+                    scope="col"
+                    className={cn(
+                      'sticky top-0 z-[1] px-[16px] py-[12px] bg-panel text-muted font-medium text-[12px] border-b border-line',
+                      cls
+                    )}
+                  >
+                    {label}
+                  </th>
+                ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-line text-xs text-ink">
-              {filteredDeliveries.length > 0 ? (
-                filteredDeliveries.slice(0, 7).map((d) => (
-                  <tr key={d.id} className="hover:bg-canvas/60 transition-colors">
-                    <td className="py-2.5 px-2.5 font-semibold font-mono">
-                      <Link
-                        to={`/deliveries/${d.id}`}
-                        className="hover:text-[#2563C9] transition-colors"
-                      >
-                        {d.trackingNumber || `DLV-${d.id.slice(-4)}`}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 px-2.5">
-                      <div className="font-semibold leading-tight">{d.customerName}</div>
-                      <span className="block text-[11px] text-muted truncate max-w-[220px] mt-0.5">
-                        {d.deliveryAddress}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-2.5">
-                      {d.agentName ? (
-                        <span className="text-ink font-medium">{d.agentName}</span>
-                      ) : (
-                        <span className="text-muted italic">Not assigned</span>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-2.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getStatusClass(
-                          d.status
-                        )}`}
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                        {getStatusLabel(d.status)}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-2.5 text-right font-semibold tabular-nums">
-                      {formatInr(d.codAmount || d.amount || 0)}
-                    </td>
+            <tbody className="list-stagger">
+              {initialLoading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    {Array.from({ length: 6 }).map((__, j) => (
+                      <td key={j} className="px-[16px] py-[14px] border-b border-[#18212C]">
+                        <Skeleton className="h-[12px] w-3/4" />
+                      </td>
+                    ))}
                   </tr>
                 ))
+              ) : filteredDeliveries.length > 0 ? (
+                filteredDeliveries.map((d) => {
+                  const cod = Number(d.codAmount ?? d.amount ?? 0) || 0;
+                  const upd = updatedAt(d);
+                  return (
+                    <tr key={d.id} className="transition-colors duration-200 hover:bg-raised [&:last-child>td]:border-b-0">
+                      <td className="px-[16px] py-[12px] border-b border-[#18212C]">
+                        <div className="flex flex-col gap-[2px] min-w-0">
+                          <Link
+                            to={`/deliveries/${d.id}`}
+                            className="font-mono text-[12px] text-lime underline underline-offset-2 hover:text-brand-800 w-fit"
+                          >
+                            {d.trackingNumber || `DLV-${d.id.slice(-4)}`}
+                          </Link>
+                          <span className="text-muted text-[12px] truncate">{d.itemDescription || d.packageType}</span>
+                        </div>
+                      </td>
+                      <td className="px-[16px] py-[12px] border-b border-[#18212C]">
+                        <div className="flex flex-col gap-[2px] min-w-0">
+                          <span className="font-medium text-ink truncate">{d.customerName}</span>
+                          <span className="text-muted text-[12px] truncate max-w-[260px]">
+                            {d.city || d.deliveryAddress}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-[16px] py-[12px] border-b border-[#18212C]">
+                        <div className="flex items-center gap-[8px] min-w-0">
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'w-[26px] h-[26px] rounded-full flex-none flex items-center justify-center text-[10px] font-semibold',
+                              d.agentName ? 'text-on-brand' : 'bg-slate-200 text-muted'
+                            )}
+                            style={d.agentName ? { background: avatarColor(d.agentId || d.agentName) } : undefined}
+                          >
+                            {d.agentName ? initials(d.agentName) : '—'}
+                          </span>
+                          {d.agentName ? (
+                            <span className="text-ink truncate">{d.agentName}</span>
+                          ) : (
+                            <span className="text-muted italic">Unassigned</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-[16px] py-[12px] border-b border-[#18212C]">
+                        <StatusBadge status={d.status} />
+                      </td>
+                      <td
+                        className={cn(
+                          'px-[16px] py-[12px] border-b border-[#18212C] text-right tabular-nums',
+                          cod > 0 ? 'text-ink font-medium' : 'text-muted'
+                        )}
+                      >
+                        {cod > 0 ? formatInr(cod) : 'Prepaid'}
+                      </td>
+                      <td className="px-[16px] py-[12px] border-b border-[#18212C] text-right text-muted text-[12px] font-mono whitespace-nowrap">
+                        {upd ? formatUpdated(upd, loadedAt) : '—'}
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-muted text-xs">
-                    No deliveries match. Clear the search or pick another status.
+                  <td colSpan={6} className="px-[16px] py-[40px] text-center text-muted">
+                    No shipments in this view. Pick another tab.
                   </td>
                 </tr>
               )}

@@ -21,7 +21,7 @@ const sizeClasses = {
   lg: 'max-w-2xl',
   xl: 'max-w-4xl',
   '2xl': 'max-w-5xl',
-  full: 'max-w-[95vw] h-[90vh]',
+  full: 'max-w-[95vw] h-[calc(90dvh/var(--ui-scale))]',
 };
 
 export const Modal: React.FC<ModalProps> = ({
@@ -65,14 +65,14 @@ export const Modal: React.FC<ModalProps> = ({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-brand-950/40 backdrop-blur-sm animate-fade-in transition-opacity"
+        className="fixed inset-0 bg-brand-950/70 backdrop-blur-sm animate-fade-in transition-opacity"
         onClick={closeOnOverlayClick ? onClose : undefined}
       />
 
       {/* Modal Card */}
       <div
         className={cn(
-          'relative w-full bg-white rounded-3xl shadow-xl border border-line flex flex-col z-10 overflow-hidden transform transition-all max-h-[90vh] animate-pop-in',
+          'relative w-full bg-surface rounded-3xl shadow-xl border border-slate-200 flex flex-col z-10 overflow-hidden max-h-[calc(90dvh/var(--ui-scale))] animate-pop-in',
           sizeClasses[size],
           className
         )}
@@ -82,7 +82,7 @@ export const Modal: React.FC<ModalProps> = ({
           <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-4 bg-white sticky top-0 z-10">
             <div>
               {title && (
-                <h3 className="text-[16px] font-bold text-ink leading-snug tracking-tight">
+                <h3 className="font-head text-[18px] font-semibold text-ink leading-snug tracking-tight">
                   {title}
                 </h3>
               )}

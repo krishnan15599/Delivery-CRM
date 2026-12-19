@@ -1,59 +1,263 @@
 @import 'tailwindcss';
 
 /*
- * Delivery CRM design tokens (v2 — light, violet)
- * ------------------------------------------------
+ * Delivery CRM design tokens (v3 — dark, lime)
+ * ---------------------------------------------
  * Change the look of the whole app here: every page uses these tokens.
- *   brand-*   primary colour (buttons, links, active states)
+ *   brand-*   primary colour (lime: buttons, links, active states)
  *   ink       main text        muted   secondary text
  *   line      borders          canvas  app background
+ *   surface   cards            panel   inset wells, table headers
+ *
+ * The stock Tailwind palettes (white, slate, emerald, amber, rose, blue …) are
+ * re-mapped below for the dark UI, so older markup such as `bg-white text-slate-900`
+ * or `bg-amber-50 text-amber-700` still reads correctly:
+ *   white        → card surface (and dark text on bright fills)
+ *   slate 50–300 → dark fills / borders, 400–950 → light text
+ *   hue 50–300   → tinted dark fills / borders, 400–600 → the vivid hue, 700–950 → light text
  */
 @theme {
-  --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    'Segoe UI', Roboto, sans-serif;
-  --font-head: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-head: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Brand violet */
-  --color-brand-50: #f5f3ff;
-  --color-brand-100: #ede8ff;
-  --color-brand-200: #dcd3fe;
-  --color-brand-300: #c2b3fb;
-  --color-brand-400: #a18bf5;
-  --color-brand-500: #8466ec;
-  --color-brand-600: #6e4fe0;
-  --color-brand-700: #5b3cc6;
-  --color-brand-800: #4a32a0;
-  --color-brand-900: #2f2366;
-  --color-brand-950: #1c1540;
+  /* Brand lime */
+  --color-brand-50: color-mix(in srgb, #c8f05a 9%, #111821);
+  --color-brand-100: color-mix(in srgb, #c8f05a 18%, #111821);
+  --color-brand-200: color-mix(in srgb, #c8f05a 32%, #111821);
+  --color-brand-300: color-mix(in srgb, #c8f05a 55%, #111821);
+  --color-brand-400: #d6f57e;
+  --color-brand-500: #c8f05a;
+  --color-brand-600: #c8f05a;
+  --color-brand-700: #d6f57e;
+  --color-brand-800: #e3ff9a;
+  --color-brand-900: #effcc8;
+  --color-brand-950: #05080b; /* backdrops only */
 
   /* Neutrals */
-  --color-canvas: #f3f4f8;
-  --color-panel: #fafbfd;
-  --color-surface: #ffffff;
-  --color-ink: #101828;
-  --color-muted: #667085;
-  --color-subtle: #98a2b3;
-  --color-line: #e6e8ef;
-  --color-line-strong: #d0d5dd;
+  --color-canvas: #0a0e13;
+  --color-sidebar: #0d1218;
+  --color-panel: #0d131a;
+  --color-surface: #111821;
+  --color-raised: #151e29;
+  --color-hover: #1a2430;
+  --color-ink: #e6edf3;
+  --color-ink-2: #b4bfcc;
+  --color-muted: #8b98a9;
+  --color-subtle: #7d8a9b;
+  --color-line: #1c2633;
+  --color-line-strong: #2e3e52;
+  --color-on-brand: #0a0e13;
 
-  /* Softer, rounder surfaces everywhere (root font is 13px) */
-  --radius-md: 0.5rem;
-  --radius-lg: 0.7rem;
-  --radius-xl: 0.95rem;
-  --radius-2xl: 1.25rem;
-  --radius-3xl: 1.6rem;
+  /* Status hues (design palette) */
+  --color-lime: #c8f05a;
+  --color-info: #5ab4ff;
+  --color-info-ink: #7cc4ff;
+  --color-violet: #a78bfa;
+  --color-violet-ink: #b9a5ff;
+  --color-warn: #ff9f43;
+  --color-warn-ink: #ffb570;
+  --color-danger: #ff6b6b;
+  --color-danger-ink: #ff8f8f;
+  --color-mint: #7ee0c3;
 
-  --shadow-2xs: 0 1px 1px rgb(16 24 40 / 0.03);
-  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
-  --shadow-sm: 0 1px 3px rgb(16 24 40 / 0.06), 0 1px 2px rgb(16 24 40 / 0.03);
-  --shadow-md: 0 6px 16px -4px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.04);
-  --shadow-lg: 0 14px 28px -8px rgb(16 24 40 / 0.12), 0 4px 8px -4px rgb(16 24 40 / 0.05);
-  --shadow-xl: 0 24px 48px -12px rgb(16 24 40 / 0.18);
+  /* ── Stock palettes re-mapped for the dark UI ── */
+  --color-white: #111821;
+
+  --color-slate-50: #0d131a;
+  --color-slate-100: #151e29;
+  --color-slate-200: #1f2a37;
+  --color-slate-300: #2e3e52;
+  --color-slate-400: #7d8a9b;
+  --color-slate-500: #8b98a9;
+  --color-slate-600: #a3afbf;
+  --color-slate-700: #b4bfcc;
+  --color-slate-800: #cfd8e2;
+  --color-slate-900: #e6edf3;
+  --color-slate-950: #f4f7fa;
+
+  --color-gray-50: #0d131a;
+  --color-gray-100: #151e29;
+  --color-gray-200: #1f2a37;
+  --color-gray-300: #2e3e52;
+  --color-gray-400: #7d8a9b;
+  --color-gray-500: #8b98a9;
+  --color-gray-600: #a3afbf;
+  --color-gray-700: #b4bfcc;
+  --color-gray-800: #cfd8e2;
+  --color-gray-900: #e6edf3;
+  --color-gray-950: #f4f7fa;
+
+  /* success → lime */
+  --color-emerald-50: color-mix(in srgb, #c8f05a 9%, #111821);
+  --color-emerald-100: color-mix(in srgb, #c8f05a 16%, #111821);
+  --color-emerald-200: color-mix(in srgb, #c8f05a 28%, #111821);
+  --color-emerald-300: color-mix(in srgb, #c8f05a 50%, #111821);
+  --color-emerald-400: #c8f05a;
+  --color-emerald-500: #c8f05a;
+  --color-emerald-600: #c8f05a;
+  --color-emerald-700: #d6f57e;
+  --color-emerald-800: #e3ff9a;
+  --color-emerald-900: #effcc8;
+  --color-emerald-950: #f6fde3;
+  --color-green-50: color-mix(in srgb, #c8f05a 9%, #111821);
+  --color-green-100: color-mix(in srgb, #c8f05a 16%, #111821);
+  --color-green-200: color-mix(in srgb, #c8f05a 28%, #111821);
+  --color-green-300: color-mix(in srgb, #c8f05a 50%, #111821);
+  --color-green-400: #c8f05a;
+  --color-green-500: #c8f05a;
+  --color-green-600: #c8f05a;
+  --color-green-700: #d6f57e;
+  --color-green-800: #e3ff9a;
+  --color-green-900: #effcc8;
+  --color-green-950: #f6fde3;
+
+  --color-teal-50: color-mix(in srgb, #7ee0c3 9%, #111821);
+  --color-teal-100: color-mix(in srgb, #7ee0c3 16%, #111821);
+  --color-teal-200: color-mix(in srgb, #7ee0c3 28%, #111821);
+  --color-teal-300: color-mix(in srgb, #7ee0c3 50%, #111821);
+  --color-teal-400: #7ee0c3;
+  --color-teal-500: #7ee0c3;
+  --color-teal-600: #7ee0c3;
+  --color-teal-700: #9bebd3;
+  --color-teal-800: #bdf3e3;
+  --color-teal-900: #dcf9f0;
+
+  /* info → blue */
+  --color-blue-50: color-mix(in srgb, #5ab4ff 10%, #111821);
+  --color-blue-100: color-mix(in srgb, #5ab4ff 18%, #111821);
+  --color-blue-200: color-mix(in srgb, #5ab4ff 30%, #111821);
+  --color-blue-300: color-mix(in srgb, #5ab4ff 50%, #111821);
+  --color-blue-400: #5ab4ff;
+  --color-blue-500: #5ab4ff;
+  --color-blue-600: #5ab4ff;
+  --color-blue-700: #7cc4ff;
+  --color-blue-800: #a8d8ff;
+  --color-blue-900: #d2ebff;
+  --color-blue-950: #e8f5ff;
+  --color-sky-50: color-mix(in srgb, #5ab4ff 10%, #111821);
+  --color-sky-100: color-mix(in srgb, #5ab4ff 18%, #111821);
+  --color-sky-200: color-mix(in srgb, #5ab4ff 30%, #111821);
+  --color-sky-300: color-mix(in srgb, #5ab4ff 50%, #111821);
+  --color-sky-400: #5ab4ff;
+  --color-sky-500: #5ab4ff;
+  --color-sky-600: #5ab4ff;
+  --color-sky-700: #7cc4ff;
+  --color-sky-800: #a8d8ff;
+  --color-sky-900: #d2ebff;
+  --color-cyan-400: #5ad8f0;
+  --color-cyan-500: #5ad8f0;
+  --color-cyan-600: #5ad8f0;
+
+  /* assigned / picked → violet */
+  --color-indigo-50: color-mix(in srgb, #a78bfa 10%, #111821);
+  --color-indigo-100: color-mix(in srgb, #a78bfa 18%, #111821);
+  --color-indigo-200: color-mix(in srgb, #a78bfa 30%, #111821);
+  --color-indigo-300: color-mix(in srgb, #a78bfa 50%, #111821);
+  --color-indigo-400: #a78bfa;
+  --color-indigo-500: #a78bfa;
+  --color-indigo-600: #a78bfa;
+  --color-indigo-700: #b9a5ff;
+  --color-indigo-800: #d0c2ff;
+  --color-indigo-900: #e6deff;
+  --color-violet-50: color-mix(in srgb, #a78bfa 10%, #111821);
+  --color-violet-100: color-mix(in srgb, #a78bfa 18%, #111821);
+  --color-violet-200: color-mix(in srgb, #a78bfa 30%, #111821);
+  --color-violet-300: color-mix(in srgb, #a78bfa 50%, #111821);
+  --color-violet-400: #a78bfa;
+  --color-violet-500: #a78bfa;
+  --color-violet-600: #a78bfa;
+  --color-violet-700: #b9a5ff;
+  --color-violet-800: #d0c2ff;
+  --color-violet-900: #e6deff;
+  --color-purple-50: color-mix(in srgb, #a78bfa 10%, #111821);
+  --color-purple-100: color-mix(in srgb, #a78bfa 18%, #111821);
+  --color-purple-200: color-mix(in srgb, #a78bfa 30%, #111821);
+  --color-purple-500: #a78bfa;
+  --color-purple-600: #a78bfa;
+  --color-purple-700: #b9a5ff;
+
+  /* warning → orange */
+  --color-amber-50: color-mix(in srgb, #ff9f43 10%, #111821);
+  --color-amber-100: color-mix(in srgb, #ff9f43 18%, #111821);
+  --color-amber-200: color-mix(in srgb, #ff9f43 30%, #111821);
+  --color-amber-300: color-mix(in srgb, #ff9f43 50%, #111821);
+  --color-amber-400: #ff9f43;
+  --color-amber-500: #ff9f43;
+  --color-amber-600: #ff9f43;
+  --color-amber-700: #ffb570;
+  --color-amber-800: #ffcb9a;
+  --color-amber-900: #ffe3c7;
+  --color-amber-950: #fff1e3;
+  --color-orange-50: color-mix(in srgb, #ff9f43 10%, #111821);
+  --color-orange-100: color-mix(in srgb, #ff9f43 18%, #111821);
+  --color-orange-200: color-mix(in srgb, #ff9f43 30%, #111821);
+  --color-orange-400: #ff9f43;
+  --color-orange-500: #ff9f43;
+  --color-orange-600: #ff9f43;
+  --color-orange-700: #ffb570;
+  --color-yellow-400: #f5d05a;
+  --color-yellow-500: #f5d05a;
+
+  /* danger → red */
+  --color-red-50: color-mix(in srgb, #ff6b6b 10%, #111821);
+  --color-red-100: color-mix(in srgb, #ff6b6b 18%, #111821);
+  --color-red-200: color-mix(in srgb, #ff6b6b 30%, #111821);
+  --color-red-300: color-mix(in srgb, #ff6b6b 50%, #111821);
+  --color-red-400: #ff6b6b;
+  --color-red-500: #ff6b6b;
+  --color-red-600: #ff6b6b;
+  --color-red-700: #ff8f8f;
+  --color-red-800: #ffb3b3;
+  --color-red-900: #ffd6d6;
+  --color-rose-50: color-mix(in srgb, #ff6b6b 10%, #111821);
+  --color-rose-100: color-mix(in srgb, #ff6b6b 18%, #111821);
+  --color-rose-200: color-mix(in srgb, #ff6b6b 30%, #111821);
+  --color-rose-300: color-mix(in srgb, #ff6b6b 50%, #111821);
+  --color-rose-400: #ff6b6b;
+  --color-rose-500: #ff6b6b;
+  --color-rose-600: #ff6b6b;
+  --color-rose-700: #ff8f8f;
+  --color-rose-800: #ffb3b3;
+  --color-rose-900: #ffd6d6;
+  --color-pink-500: #ff7ac6;
+  --color-pink-600: #ff7ac6;
+  --color-fuchsia-400: #f08cff;
+
+  /* Rounder surfaces (root font is 13px) */
+  --radius-md: 0.6rem;
+  --radius-lg: 0.77rem; /* 10px */
+  --radius-xl: 0.92rem; /* 12px */
+  --radius-2xl: 1.38rem; /* 18px — cards */
+  --radius-3xl: 1.7rem;
+
+  --shadow-2xs: 0 1px 1px rgb(0 0 0 / 0.25);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.2);
+  --shadow-md: 0 8px 20px -8px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 18px 40px -20px rgb(0 0 0 / 0.8);
+  --shadow-xl: 0 28px 60px -20px rgb(0 0 0 / 0.85);
+
+  /* ── Motion ── */
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   --animate-fade-in: fade-in 150ms ease-out;
-  --animate-pop-in: pop-in 140ms ease-out;
-  --animate-slide-in-left: slide-in-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-pop-in: pop-in 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-slide-in-left: slide-in-left 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
   --animate-rise-in: rise-in 260ms ease-out;
+
+  /* From the v3 design canvas. All fill `backwards`, so nothing keeps a transform
+     after it finishes (fixed-position popups inside still position on the viewport). */
+  --animate-rise: rise 800ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-grow-y: grow-y 900ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-grow-x: grow-x 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-pop: pop 500ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-draw: draw 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-seg: seg 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-ping-soft: ping-soft 2s ease-out infinite;
+  --animate-blink: blink 1.6s ease-in-out infinite;
+  --animate-dash: dash 1s linear infinite;
 
   @keyframes fade-in {
     from { opacity: 0; }
@@ -70,6 +274,34 @@
   @keyframes rise-in {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+  }
+  @keyframes grow-y {
+    from { transform: scaleY(0); }
+  }
+  @keyframes grow-x {
+    from { transform: scaleX(0); }
+  }
+  @keyframes pop {
+    from { transform: scale(0); opacity: 0; }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset: 100; }
+  }
+  @keyframes seg {
+    from { stroke-dasharray: 0 339.3; }
+  }
+  @keyframes ping-soft {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(3.4); opacity: 0; }
+  }
+  @keyframes blink {
+    50% { opacity: 0.3; }
+  }
+  @keyframes dash {
+    to { stroke-dashoffset: -24; }
   }
 
   --animate-bubble-in: bubble-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
@@ -99,60 +331,137 @@
     30% { transform: translateY(-4px); opacity: 1; }
   }
   @keyframes soft-pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgb(30 142 90 / 0.45); }
-    50% { box-shadow: 0 0 0 4px rgb(30 142 90 / 0); }
+    0%, 100% { box-shadow: 0 0 0 0 rgb(200 240 90 / 0.45); }
+    50% { box-shadow: 0 0 0 5px rgb(200 240 90 / 0); }
   }
 }
 
 /*
- * Page entrance: each top-level section of a page slides in one after another.
+ * Page entrance: each top-level section of a page rises in one after another.
  * `backwards` leaves no transform behind once finished, so fixed-position popups
  * inside a section still position against the viewport. Modals/drawers (.fixed) are skipped.
  */
 .page-stagger > * > :not(.fixed) {
-  animation: rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
-.page-stagger > * > :nth-child(2) { animation-delay: 50ms; }
-.page-stagger > * > :nth-child(3) { animation-delay: 100ms; }
-.page-stagger > * > :nth-child(4) { animation-delay: 150ms; }
-.page-stagger > * > :nth-child(5) { animation-delay: 200ms; }
-.page-stagger > * > :nth-child(6) { animation-delay: 250ms; }
-.page-stagger > * > :nth-child(n + 7) { animation-delay: 300ms; }
+.page-stagger > * > :nth-child(2) { animation-delay: 60ms; }
+.page-stagger > * > :nth-child(3) { animation-delay: 120ms; }
+.page-stagger > * > :nth-child(4) { animation-delay: 180ms; }
+.page-stagger > * > :nth-child(5) { animation-delay: 240ms; }
+.page-stagger > * > :nth-child(6) { animation-delay: 300ms; }
+.page-stagger > * > :nth-child(n + 7) { animation-delay: 360ms; }
 
-/* Lists whose rows should cascade in (chat list, staff directory) */
+/* Lists whose rows should cascade in (chat list, staff directory, activity feeds) */
 .list-stagger > * {
-  animation: rise-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
-.list-stagger > :nth-child(2) { animation-delay: 30ms; }
-.list-stagger > :nth-child(3) { animation-delay: 60ms; }
-.list-stagger > :nth-child(4) { animation-delay: 90ms; }
-.list-stagger > :nth-child(5) { animation-delay: 120ms; }
-.list-stagger > :nth-child(6) { animation-delay: 150ms; }
-.list-stagger > :nth-child(n + 7) { animation-delay: 180ms; }
+.list-stagger > :nth-child(2) { animation-delay: 40ms; }
+.list-stagger > :nth-child(3) { animation-delay: 80ms; }
+.list-stagger > :nth-child(4) { animation-delay: 120ms; }
+.list-stagger > :nth-child(5) { animation-delay: 160ms; }
+.list-stagger > :nth-child(6) { animation-delay: 200ms; }
+.list-stagger > :nth-child(7) { animation-delay: 240ms; }
+.list-stagger > :nth-child(n + 8) { animation-delay: 280ms; }
+
+@layer components {
+  /* Card that lifts on hover (design: .card) */
+  .card-lift {
+    transition:
+      transform 300ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      border-color 300ms,
+      box-shadow 300ms;
+  }
+  .card-lift:hover {
+    transform: translateY(-3px);
+    border-color: var(--color-line-strong);
+    box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.8);
+  }
+
+  /* Hover tooltip on a map pin (design: .pin .tip) */
+  .pin-tip {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+    transition: opacity 200ms, transform 200ms;
+    pointer-events: none;
+  }
+  .pin:hover .pin-tip,
+  .pin:focus-visible .pin-tip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* Pill segmented control used by the v3 tabs */
+  .seg-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--color-panel);
+    border: 1px solid var(--color-line);
+  }
+}
+
+/*
+ * UI scale. On desktop-size screens the whole app renders at 90%, the same as
+ * Chrome's 90% zoom (fixed px sizes from the design included). Phones stay at 100%.
+ * Change --ui-scale here to make everything bigger or smaller.
+ *
+ * `zoom` also shrinks viewport units, so anything that must fill the window height
+ * uses h-app / min-h-app (100dvh divided by the scale) instead of h-screen / h-dvh.
+ */
+:root {
+  --ui-scale: 1;
+}
+@media (min-width: 1024px) {
+  :root {
+    --ui-scale: 0.9;
+  }
+}
+html {
+  zoom: var(--ui-scale);
+}
+@media print {
+  html {
+    zoom: 1;
+  }
+}
+@utility h-app {
+  height: calc(100dvh / var(--ui-scale, 1));
+}
+@utility min-h-app {
+  min-height: calc(100dvh / var(--ui-scale, 1));
+}
+@utility max-h-app {
+  max-height: calc(100dvh / var(--ui-scale, 1));
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 1ms !important;
   }
 }
 
 :root {
-  --bg: #f3f4f8;
-  --surface: #ffffff;
-  --ink: #101828;
-  --muted: #667085;
-  --line: #e6e8ef;
-  --primary: #6e4fe0;
-  --primary-hover: #5b3cc6;
-  --ok: #1e8e5a;
-  --ok-bg: #ddf3e7;
-  --transit: #2563c9;
-  --transit-bg: #e0eafb;
-  --pend: #a66a00;
-  --pend-bg: #fcefcf;
-  --bad: #c23b3b;
-  --bad-bg: #fadfdf;
+  color-scheme: dark;
+  --bg: #0a0e13;
+  --surface: #111821;
+  --ink: #e6edf3;
+  --muted: #8b98a9;
+  --line: #1c2633;
+  --primary: #c8f05a;
+  --primary-hover: #e3ff9a;
+  --ok: #c8f05a;
+  --ok-bg: rgb(200 240 90 / 0.12);
+  --transit: #7cc4ff;
+  --transit-bg: rgb(90 180 255 / 0.14);
+  --pend: #ffb570;
+  --pend-bg: rgb(255 159 67 / 0.15);
+  --bad: #ff8f8f;
+  --bad-bg: rgb(255 107 107 / 0.15);
 }
 
 @layer base {
@@ -173,8 +482,8 @@
   }
 
   ::selection {
-    background: var(--color-brand-200);
-    color: var(--color-brand-950);
+    background: #c8f05a;
+    color: #0a0e13;
   }
 
   h1, h2, h3, h4 {
@@ -184,22 +493,33 @@
 
   h1 {
     font-size: 1.75rem;
-    font-weight: 700;
+    font-weight: 600;
+    letter-spacing: -0.03em;
   }
 
   h2 {
     font-size: 1.125rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   h3 {
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   h4 {
     font-size: 0.875rem;
     font-weight: 600;
+  }
+
+  input,
+  textarea,
+  select {
+    color-scheme: dark;
+  }
+
+  ::placeholder {
+    color: #6b7889;
   }
 
   /* Slim scrollbars */
@@ -211,13 +531,47 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgb(102 112 133 / 0.22);
+    background: rgb(139 152 169 / 0.22);
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgb(102 112 133 / 0.4);
+    background: rgb(139 152 169 / 0.4);
     background-clip: padding-box;
+  }
+}
+
+/*
+ * Paper: restores the stock light palette inside an element, for things that are
+ * printed or must stay light (shipping labels, signature pads, QR codes).
+ */
+.theme-paper {
+  color-scheme: light;
+  --color-white: #ffffff;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+  --color-ink: #101828;
+  --color-muted: #667085;
+  --color-line: #e6e8ef;
+  background-color: #ffffff;
+  color: #101828;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  body {
+    background: #ffffff !important;
   }
 }

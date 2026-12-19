@@ -11,7 +11,13 @@ const getInitials = (name?: string) => {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : '')).toUpperCase();
 };
 
-export const UserMenu: React.FC = () => {
+export interface UserMenuProps {
+  /** Collapsed sidebar rail: avatar only, menu opens to the right */
+  compact?: boolean;
+}
+
+/** Account block pinned to the bottom of the sidebar; its menu opens upwards. */
+export const UserMenu: React.FC<UserMenuProps> = ({ compact = false }) => {
   const navigate = useNavigate();
   const { user, role, isGuest, logout } = useAuth();
   const { isInstalled, promptInstall } = usePwaInstall();
@@ -24,7 +30,7 @@ export const UserMenu: React.FC = () => {
   const initials = getInitials(user?.name);
 
   const itemClass =
-    'w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-ink hover:bg-canvas rounded-lg transition-colors text-left cursor-pointer';
+    'w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-ink hover:bg-raised rounded-lg transition-colors text-left cursor-pointer';
 
   return (
     <div ref={ref} className="relative">
@@ -34,29 +40,37 @@ export const UserMenu: React.FC = () => {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className="flex items-center gap-2.5 h-10 pl-1 pr-1.5 sm:pr-3 rounded-full border border-transparent hover:border-line hover:bg-white transition-all cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+        className={
+          compact
+            ? 'mx-auto flex w-[44px] h-[44px] items-center justify-center rounded-xl hover:bg-raised transition-colors cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100'
+            : 'w-full flex items-center gap-2.5 p-2 rounded-xl text-left hover:bg-raised transition-colors cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100'
+        }
       >
         {user?.avatarUrl ? (
-          <img src={user.avatarUrl} alt="" className="w-8 h-8 rounded-full object-cover ring-2 ring-white shadow-sm" />
+          <img src={user.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
         ) : (
-          <span className="w-8 h-8 rounded-full bg-linear-to-br from-brand-400 to-brand-700 text-white flex items-center justify-center font-bold text-[11px] shrink-0 ring-2 ring-white shadow-sm">
+          <span className="w-9 h-9 rounded-full bg-[#2A3646] text-ink flex items-center justify-center font-semibold text-[13px] shrink-0">
             {initials}
           </span>
         )}
-        <span className="hidden lg:block text-left leading-tight max-w-[140px]">
-          <span className="block text-[12px] font-semibold text-ink truncate">{user?.name}</span>
-          <span className="block text-[11px] text-muted truncate">{roleLabel}</span>
-        </span>
-        <ChevronDown className="hidden sm:block w-3.5 h-3.5 text-muted" />
+        {!compact && (
+          <>
+            <span className="flex-1 min-w-0 leading-tight">
+              <span className="block text-[14px] font-semibold text-ink truncate">{user?.name}</span>
+              <span className="block text-[12px] text-muted truncate">{roleLabel}</span>
+            </span>
+            <ChevronDown className={`w-4 h-4 text-muted shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+          </>
+        )}
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-2 w-72 bg-white border border-line rounded-2xl shadow-xl p-1.5 z-50 animate-pop-in origin-top-right"
+          className={`absolute w-72 bg-raised border border-slate-200 rounded-2xl shadow-xl p-1.5 z-50 animate-pop-in ${compact ? 'left-full ml-3 bottom-0 origin-bottom-left' : 'left-0 bottom-full mb-2 origin-bottom-left'}`}
         >
           <div className="flex items-center gap-3 px-3 py-2.5">
-            <span className="w-10 h-10 rounded-full bg-linear-to-br from-brand-400 to-brand-700 text-white flex items-center justify-center font-bold text-[12px] shrink-0">
+            <span className="w-10 h-10 rounded-full bg-lime text-on-brand flex items-center justify-center font-semibold text-[13px] shrink-0">
               {initials}
             </span>
             <div className="min-w-0">
@@ -69,7 +83,7 @@ export const UserMenu: React.FC = () => {
               {roleLabel}
             </span>
             {isGuest && (
-              <span className="text-[10px] font-semibold uppercase tracking-wide bg-[#FCEFCF] text-[#A66A00] rounded-full px-2 py-0.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wide bg-amber-100 text-amber-700 rounded-full px-2 py-0.5">
                 Guest demo
               </span>
             )}
@@ -113,7 +127,7 @@ export const UserMenu: React.FC = () => {
                 logout();
                 navigate('/login');
               }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-[#C23B3B] hover:bg-[#FADFDF] rounded-lg transition-colors text-left cursor-pointer"
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-danger-ink hover:bg-red-100 rounded-lg transition-colors text-left cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               Sign out

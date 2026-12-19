@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPinned, MapPinOff, Radio, Route } from 'lucide-react';
+import { MapPinned, MapPinOff, Route } from 'lucide-react';
 import LiveMap, { type MapMarker, type MapPath } from '../map/LiveMap';
+import { MAP_COLORS, toMapColor } from '../map/mapTheme';
 import { Card } from '../common';
 import { useAgentLiveLocation } from '../../hooks/useAgentLiveLocation';
 import { locationService } from '../../services/locationService';
 import {
-  MARKER_COLORS,
   distanceMeters,
   formatAgo,
+  formatSpeed,
   initialsOf,
   liveStateOf,
   markerColorFor,
@@ -62,7 +63,7 @@ export const AgentLocationCard: React.FC<{ agentId: string }> = ({ agentId }) =>
             {
               id: agent.agentId,
               position: { lat: location.lat, lng: location.lng },
-              color: markerColorFor(agent, now),
+              color: toMapColor(markerColorFor(agent, now)),
               label: initialsOf(agent.name),
               title: agent.name,
               heading: state === 'live' ? location.heading : null,
@@ -74,7 +75,7 @@ export const AgentLocationCard: React.FC<{ agentId: string }> = ({ agentId }) =>
   );
 
   const paths: MapPath[] = useMemo(
-    () => (route.length > 1 ? [{ id: 'today', points: route, color: MARKER_COLORS.onDelivery }] : []),
+    () => (route.length > 1 ? [{ id: 'today', points: route, color: MAP_COLORS.onDelivery }] : []),
     [route]
   );
 
@@ -89,14 +90,17 @@ export const AgentLocationCard: React.FC<{ agentId: string }> = ({ agentId }) =>
     return `${state === 'live' ? 'Live' : 'No signal'} · updated ${formatAgo(location.recordedAt, now)}`;
   })();
 
+  const battery = location?.batteryPct ?? null;
+
   return (
     <Card
       title={
         <span className="inline-flex items-center gap-2">
           Live location
           {state === 'live' && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-              <Radio className="w-3 h-3" /> {connected ? 'Live' : 'Live (reconnecting)'}
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium font-sans tracking-normal text-lime bg-[rgb(200_240_90/0.12)] px-2 py-0.5 rounded-full">
+              <span className="w-1.5 h-1.5 rounded-full bg-lime animate-blink" aria-hidden="true" />
+              {connected ? 'Live' : 'Live (reconnecting)'}
             </span>
           )}
         </span>
@@ -105,14 +109,14 @@ export const AgentLocationCard: React.FC<{ agentId: string }> = ({ agentId }) =>
       action={
         <Link
           to={`/live-map?agent=${agentId}`}
-          className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-brand-700 hover:underline"
+          className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-[10px] border border-slate-200 bg-surface text-[12px] font-semibold text-ink transition-colors hover:bg-hover hover:border-line-strong hover:text-ink outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
         >
-          <MapPinned className="w-3.5 h-3.5" /> Open live map
+          <MapPinned className="w-3.5 h-3.5 text-lime" /> Open live map
         </Link>
       }
-      bodyClassName="p-0"
+      bodyClassName="px-5 pt-3 pb-0"
     >
-      <div className="relative h-72">
+      <div className="relative h-72 rounded-xl overflow-hidden border border-line bg-[#0C1218]">
         {hasAnything ? (
           <LiveMap
             markers={markers}
@@ -123,7 +127,7 @@ export const AgentLocationCard: React.FC<{ agentId: string }> = ({ agentId }) =>
             ariaLabel={`Map of ${agent?.name || 'agent'}'s location and route today`}
           />
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-canvas text-center px-6">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center px-6">
             <MapPinOff className="w-6 h-6 text-subtle" />
             <p className="text-[13px] text-muted">
               {loading || routeLoading ? 'Loading…' : 'No location shared today.'}
@@ -131,13 +135,28 @@ export const AgentLocationCard: React.FC<{ agentId: string }> = ({ agentId }) =>
           </div>
         )}
       </div>
-      <div className={cn('px-5 py-3 border-t border-line text-[12px] text-muted flex items-center gap-2')}>
-        <Route className="w-3.5 h-3.5 text-brand-600" />
-        {routeLoading
-          ? 'Loading today’s route…'
-          : route.length > 1
-          ? `Travelled about ${km.toFixed(1)} km today`
-          : 'No route recorded today'}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3.5 text-[12px] text-muted">
+        <span className="inline-flex items-center gap-2">
+          <Route className="w-3.5 h-3.5 text-lime" aria-hidden="true" />
+          {routeLoading
+            ? 'Loading today’s route…'
+            : route.length > 1
+            ? `Travelled about ${km.toFixed(1)} km today`
+            : 'No route recorded today'}
+        </span>
+        {location && state !== 'off' && (
+          <span className="inline-flex items-center gap-3">
+            <span>
+              Speed <b className="text-ink font-semibold">{formatSpeed(location.speedMps) ?? '—'}</b>
+            </span>
+            <span>
+              Battery{' '}
+              <b className={cn('font-semibold', battery !== null && battery < 20 ? 'text-danger-ink' : 'text-ink')}>
+                {battery !== null ? `${battery}%` : '—'}
+              </b>
+            </span>
+          </span>
+        )}
       </div>
     </Card>
   );

@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Save, ArrowLeft } from 'lucide-react';
 import {
   PageHeader,
-  Card,
   FormField,
   Input,
   Select,
@@ -13,9 +12,42 @@ import {
 import { deliveryService } from '../../services/deliveryService';
 import { customerService } from '../../services/customerService';
 import { agentService } from '../../services/agentService';
+import { cn } from '../../utils/cn';
 import type { Customer } from '../../types/customer';
 import type { Agent } from '../../types/agent';
 import type { CreateDeliveryInput } from '../../types/delivery';
+import { CARD, CARD_SUB, CARD_TITLE, formatINR, initials } from './deliveryUi';
+
+/** One numbered form card */
+const FormSection: React.FC<{
+  step: number;
+  title: string;
+  subtitle?: string;
+  delay: number;
+  children: React.ReactNode;
+}> = ({ step, title, subtitle, delay, children }) => (
+  <section
+    className={cn(CARD, 'animate-rise transition-colors duration-300 hover:border-line-strong')}
+    style={{ animationDelay: `${delay}ms` }}
+    aria-labelledby={`create-delivery-step-${step}`}
+  >
+    <div className="flex items-start gap-3 mb-5">
+      <span
+        className="w-[30px] h-[30px] rounded-full bg-[rgb(200_240_90/0.12)] text-lime font-head font-semibold text-[14px] flex items-center justify-center shrink-0"
+        aria-hidden="true"
+      >
+        {step}
+      </span>
+      <div className="min-w-0">
+        <h2 id={`create-delivery-step-${step}`} className={CARD_TITLE}>
+          {title}
+        </h2>
+        {subtitle && <p className={CARD_SUB}>{subtitle}</p>}
+      </div>
+    </div>
+    {children}
+  </section>
+);
 
 export const CreateDelivery: React.FC = () => {
   const navigate = useNavigate();
@@ -119,8 +151,13 @@ export const CreateDelivery: React.FC = () => {
     }
   };
 
+  const selectedAgent = agents.find((a) => a.id === formData.agentId);
+  const destination = [formData.deliveryAddress, [formData.city, formData.pincode].filter(Boolean).join(' ')]
+    .filter(Boolean)
+    .join(', ');
+
   return (
-    <div className="space-y-6 max-w-4xl pb-16">
+    <div className="max-w-[1200px] pb-16">
       <PageHeader
         title="Create New Delivery"
         subtitle="Schedule a package pickup and assign an agent for final delivery."
@@ -132,186 +169,260 @@ export const CreateDelivery: React.FC = () => {
         ]}
       />
 
-      <Card>
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start"
+      >
+        <div className="flex flex-col gap-4 min-w-0">
           {/* Customer Selection */}
-          <div className="border-b border-slate-100 pb-4">
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              Recipient Information
-            </h3>
-            <p className="text-xs text-slate-500">Select an existing customer or enter details</p>
-          </div>
+          <FormSection
+            step={1}
+            title="Recipient information"
+            subtitle="Select an existing customer or enter details"
+            delay={80}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <FormField label="Existing Customer (Optional Autofill)">
+                  <Select
+                    value={formData.customerId}
+                    onChange={(e) => handleCustomerSelect(e.target.value)}
+                    placeholder="-- Select existing customer to auto-fill --"
+                    options={customers.map((c) => ({
+                      value: c.id,
+                      label: `${c.name} (${c.phone} - ${c.city})`,
+                    }))}
+                  />
+                </FormField>
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <FormField label="Existing Customer (Optional Autofill)">
+              <FormField label="Recipient Name" required error={errors.customerName}>
+                <Input
+                  placeholder="Customer full name"
+                  value={formData.customerName}
+                  error={Boolean(errors.customerName)}
+                  onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
+                />
+              </FormField>
+
+              <FormField label="Recipient Phone" required error={errors.customerPhone}>
+                <Input
+                  type="tel"
+                  placeholder="+91 98765 43210"
+                  value={formData.customerPhone}
+                  error={Boolean(errors.customerPhone)}
+                  onChange={(e) => setFormData({ ...formData, customerPhone: e.target.value })}
+                />
+              </FormField>
+            </div>
+          </FormSection>
+
+          {/* Addresses */}
+          <FormSection
+            step={2}
+            title="Route & locations"
+            subtitle="Where the agent collects the parcel and where it goes"
+            delay={160}
+          >
+            <div className="space-y-4">
+              <FormField label="Pickup Warehouse / Address" required error={errors.pickupAddress}>
+                <Input
+                  placeholder="Hub address where agent collects parcel"
+                  value={formData.pickupAddress}
+                  error={Boolean(errors.pickupAddress)}
+                  onChange={(e) => setFormData({ ...formData, pickupAddress: e.target.value })}
+                />
+              </FormField>
+
+              <FormField label="Drop / Delivery Address" required error={errors.deliveryAddress}>
+                <Input
+                  placeholder="Complete street address, flat/floor, landmark"
+                  value={formData.deliveryAddress}
+                  error={Boolean(errors.deliveryAddress)}
+                  onChange={(e) => setFormData({ ...formData, deliveryAddress: e.target.value })}
+                />
+              </FormField>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField label="City">
+                  <Input
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                  />
+                </FormField>
+                <FormField label="Pincode">
+                  <Input
+                    maxLength={6}
+                    placeholder="560001"
+                    value={formData.pincode}
+                    onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
+                  />
+                </FormField>
+              </div>
+            </div>
+          </FormSection>
+
+          {/* Package & Payment Details */}
+          <FormSection
+            step={3}
+            title="Item details & COD"
+            subtitle="What is being shipped and how much to collect"
+            delay={240}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField label="Package Category">
                 <Select
-                  value={formData.customerId}
-                  onChange={(e) => handleCustomerSelect(e.target.value)}
-                  placeholder="-- Select existing customer to auto-fill --"
-                  options={customers.map((c) => ({
-                    value: c.id,
-                    label: `${c.name} (${c.phone} - ${c.city})`,
+                  value={formData.packageType}
+                  onChange={(e) => setFormData({ ...formData, packageType: e.target.value })}
+                  options={[
+                    { value: 'Electronics', label: 'Electronics' },
+                    { value: 'Apparel', label: 'Apparel & Clothing' },
+                    { value: 'Documents', label: 'Documents & Papers' },
+                    { value: 'Home & Kitchen', label: 'Home & Kitchen' },
+                    { value: 'Cosmetics', label: 'Cosmetics & Personal Care' },
+                    { value: 'Healthcare', label: 'Medicines & Healthcare' },
+                  ]}
+                />
+              </FormField>
+
+              <FormField label="Package Value (₹)" required error={errors.amount}>
+                <Input
+                  type="number"
+                  placeholder="1000"
+                  value={formData.amount}
+                  error={Boolean(errors.amount)}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setFormData({ ...formData, amount: val, codAmount: val });
+                  }}
+                />
+              </FormField>
+
+              <div className="sm:col-span-2">
+                <FormField label="Item Description / SKU" required error={errors.itemDescription}>
+                  <Input
+                    placeholder="e.g. Wireless Gaming Mouse, 2 Years Warranty"
+                    value={formData.itemDescription}
+                    error={Boolean(errors.itemDescription)}
+                    onChange={(e) => setFormData({ ...formData, itemDescription: e.target.value })}
+                  />
+                </FormField>
+              </div>
+
+              <FormField label="COD Collection Amount (₹)">
+                <Input
+                  type="number"
+                  placeholder="Amount to collect upon delivery"
+                  value={formData.codAmount}
+                  onChange={(e) => setFormData({ ...formData, codAmount: Number(e.target.value) })}
+                />
+              </FormField>
+
+              <FormField label="Assign Delivery Agent (Optional)">
+                <Select
+                  value={formData.agentId}
+                  onChange={(e) => setFormData({ ...formData, agentId: e.target.value })}
+                  placeholder="-- Select an Agent (or leave unassigned) --"
+                  options={agents.map((a) => ({
+                    value: a.id,
+                    label: `${a.name} (${a.vehicleType} - ${a.hubLocation})`,
                   }))}
                 />
               </FormField>
             </div>
+          </FormSection>
+        </div>
 
-            <FormField label="Recipient Name" required error={errors.customerName}>
-              <Input
-                placeholder="Customer full name"
-                value={formData.customerName}
-                error={Boolean(errors.customerName)}
-                onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
-              />
-            </FormField>
-
-            <FormField label="Recipient Phone" required error={errors.customerPhone}>
-              <Input
-                type="tel"
-                placeholder="+91 98765 43210"
-                value={formData.customerPhone}
-                error={Boolean(errors.customerPhone)}
-                onChange={(e) => setFormData({ ...formData, customerPhone: e.target.value })}
-              />
-            </FormField>
+        {/* Live summary + actions */}
+        <aside
+          className={cn(CARD, 'animate-rise lg:sticky lg:top-4 flex flex-col gap-4')}
+          style={{ animationDelay: '200ms' }}
+          aria-label="Delivery summary"
+        >
+          <div>
+            <h2 className={CARD_TITLE}>Summary</h2>
+            <p className={CARD_SUB}>Updates as you fill the form</p>
           </div>
 
-          {/* Addresses */}
-          <div className="border-b border-slate-100 pt-4 pb-2">
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              Route & Locations
-            </h3>
-          </div>
-
-          <div className="space-y-4">
-            <FormField label="Pickup Warehouse / Address" required error={errors.pickupAddress}>
-              <Input
-                placeholder="Hub address where agent collects parcel"
-                value={formData.pickupAddress}
-                error={Boolean(errors.pickupAddress)}
-                onChange={(e) => setFormData({ ...formData, pickupAddress: e.target.value })}
-              />
-            </FormField>
-
-            <FormField label="Drop / Delivery Address" required error={errors.deliveryAddress}>
-              <Input
-                placeholder="Complete street address, flat/floor, landmark"
-                value={formData.deliveryAddress}
-                error={Boolean(errors.deliveryAddress)}
-                onChange={(e) => setFormData({ ...formData, deliveryAddress: e.target.value })}
-              />
-            </FormField>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField label="City">
-                <Input
-                  value={formData.city}
-                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                />
-              </FormField>
-              <FormField label="Pincode">
-                <Input
-                  maxLength={6}
-                  placeholder="560001"
-                  value={formData.pincode}
-                  onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
-                />
-              </FormField>
+          <div className="flex items-center gap-3">
+            <span
+              className="w-[40px] h-[40px] rounded-full bg-info-ink text-on-brand font-semibold text-[13px] flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              {formData.customerName.trim() ? initials(formData.customerName) : '?'}
+            </span>
+            <div className="min-w-0">
+              <div className="text-[12px] text-muted">Recipient</div>
+              <div className="font-semibold text-ink truncate">{formData.customerName.trim() || '—'}</div>
+              {formData.customerPhone && (
+                <div className="text-[12px] text-muted font-mono truncate">{formData.customerPhone}</div>
+              )}
             </div>
           </div>
 
-          {/* Package & Payment Details */}
-          <div className="border-b border-slate-100 pt-4 pb-2">
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-              Item Details & COD
-            </h3>
-          </div>
+          <ol className="flex flex-col text-[13px]">
+            <li className="flex gap-3">
+              <span className="flex flex-col items-center w-[10px] shrink-0" aria-hidden="true">
+                <span className="w-[10px] h-[10px] rounded-full bg-info mt-1" />
+                <span className="flex-1 w-[2px] my-1 bg-[repeating-linear-gradient(to_bottom,#2E3E52_0_4px,transparent_4px_8px)]" />
+              </span>
+              <span className="pb-3 min-w-0">
+                <span className="block text-[11px] text-muted">Pickup</span>
+                <span className="block text-ink break-words">{formData.pickupAddress.trim() || '—'}</span>
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="w-[10px] h-[10px] rounded-full bg-warn mt-1 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block text-[11px] text-muted">Deliver to</span>
+                <span className="block text-ink break-words">{destination || '—'}</span>
+              </span>
+            </li>
+          </ol>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField label="Package Category">
-              <Select
-                value={formData.packageType}
-                onChange={(e) => setFormData({ ...formData, packageType: e.target.value })}
-                options={[
-                  { value: 'Electronics', label: 'Electronics' },
-                  { value: 'Apparel', label: 'Apparel & Clothing' },
-                  { value: 'Documents', label: 'Documents & Papers' },
-                  { value: 'Home & Kitchen', label: 'Home & Kitchen' },
-                  { value: 'Cosmetics', label: 'Cosmetics & Personal Care' },
-                  { value: 'Healthcare', label: 'Medicines & Healthcare' },
-                ]}
-              />
-            </FormField>
-
-            <FormField label="Package Value (₹)" required error={errors.amount}>
-              <Input
-                type="number"
-                placeholder="1000"
-                value={formData.amount}
-                error={Boolean(errors.amount)}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  setFormData({ ...formData, amount: val, codAmount: val });
-                }}
-              />
-            </FormField>
-
-            <div className="sm:col-span-2">
-              <FormField label="Item Description / SKU" required error={errors.itemDescription}>
-                <Input
-                  placeholder="e.g. Wireless Gaming Mouse, 2 Years Warranty"
-                  value={formData.itemDescription}
-                  error={Boolean(errors.itemDescription)}
-                  onChange={(e) => setFormData({ ...formData, itemDescription: e.target.value })}
-                />
-              </FormField>
+          <dl className="grid grid-cols-2 gap-2.5">
+            <div className="p-3 rounded-xl bg-panel border border-line min-w-0">
+              <dt className="text-[12px] text-muted">Package value</dt>
+              <dd className="font-head text-[18px] font-semibold text-ink mt-0.5 tabular-nums truncate">
+                {formatINR(formData.amount)}
+              </dd>
             </div>
+            <div className="p-3 rounded-xl bg-panel border border-line min-w-0">
+              <dt className="text-[12px] text-muted">COD to collect</dt>
+              <dd className="font-head text-[18px] font-semibold text-warn-ink mt-0.5 tabular-nums truncate">
+                {formatINR(formData.codAmount)}
+              </dd>
+            </div>
+            <div className="col-span-2 p-3 rounded-xl bg-panel border border-line min-w-0">
+              <dt className="text-[12px] text-muted">Agent</dt>
+              <dd className={cn('mt-0.5 truncate', selectedAgent ? 'text-ink font-medium' : 'text-muted italic')}>
+                {selectedAgent ? selectedAgent.name : 'Unassigned (assign later)'}
+              </dd>
+            </div>
+          </dl>
 
-            <FormField label="COD Collection Amount (₹)">
-              <Input
-                type="number"
-                placeholder="Amount to collect upon delivery"
-                value={formData.codAmount}
-                onChange={(e) => setFormData({ ...formData, codAmount: Number(e.target.value) })}
-              />
-            </FormField>
-
-            <FormField label="Assign Delivery Agent (Optional)">
-              <Select
-                value={formData.agentId}
-                onChange={(e) => setFormData({ ...formData, agentId: e.target.value })}
-                placeholder="-- Select an Agent (or leave unassigned) --"
-                options={agents.map((a) => ({
-                  value: a.id,
-                  label: `${a.name} (${a.vehicleType} - ${a.hubLocation})`,
-                }))}
-              />
-            </FormField>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-6 border-t border-slate-100">
+          <div className="flex flex-col gap-2.5 pt-1">
+            <Button
+              type="submit"
+              variant="primary"
+              className="w-full min-h-[44px]"
+              isLoading={isSubmitting}
+              leftIcon={<Save className="w-4 h-4" />}
+            >
+              Dispatch Delivery
+            </Button>
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
+              className="w-full min-h-[44px]"
+              leftIcon={<ArrowLeft className="w-4 h-4" />}
               onClick={() => navigate('/deliveries')}
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              isLoading={isSubmitting}
-              leftIcon={<Save className="w-3.5 h-3.5" />}
-            >
-              Dispatch Delivery
-            </Button>
           </div>
-        </form>
-      </Card>
+        </aside>
+      </form>
     </div>
   );
 };

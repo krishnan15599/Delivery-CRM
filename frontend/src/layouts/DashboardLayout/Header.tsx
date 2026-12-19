@@ -4,7 +4,6 @@ import { ChevronRight, Menu, Search } from 'lucide-react';
 import { usePageMeta, type Crumb } from '../../context/PageMetaContext';
 import { findNavItemForPath } from './navConfig';
 import NotificationsMenu from './NotificationsMenu';
-import UserMenu from './UserMenu';
 import DutyToggle from '../../components/location/DutyToggle';
 
 export interface HeaderProps {
@@ -49,11 +48,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenSearch
   }, [current]);
 
   return (
-    <header className="h-[64px] shrink-0 flex items-center gap-2 sm:gap-3 px-3 sm:px-6 bg-white/70 backdrop-blur-md border-b border-line z-30">
+    <header className="h-[64px] shrink-0 flex items-center gap-2 sm:gap-3 px-3 sm:px-8 bg-canvas/80 backdrop-blur-md border-b border-line z-30">
       <button
         type="button"
         onClick={onToggleMobileMenu}
-        className="md:hidden w-10 h-10 -ml-1 rounded-xl text-muted hover:text-ink hover:bg-canvas transition-colors cursor-pointer flex items-center justify-center"
+        className="md:hidden w-[44px] h-[44px] -ml-1 rounded-xl text-muted hover:text-ink hover:bg-raised transition-colors cursor-pointer flex items-center justify-center"
         aria-label="Open menu"
       >
         <Menu className="w-5 h-5" />
@@ -62,7 +61,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenSearch
       {/* Where am I */}
       <nav aria-label="Breadcrumb" className="flex-1 min-w-0 flex items-center gap-3">
         {SectionIcon && (
-          <span className="hidden sm:flex w-9 h-9 rounded-xl bg-brand-50 text-brand-600 border border-brand-100 items-center justify-center shrink-0">
+          <span className="hidden sm:flex w-9 h-9 rounded-[10px] bg-brand-50 text-lime border border-brand-200 items-center justify-center shrink-0">
             <SectionIcon className="w-[18px] h-[18px]" />
           </span>
         )}
@@ -78,14 +77,14 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenSearch
                 {c.path && !isLast ? (
                   <Link
                     to={c.path}
-                    className="font-medium text-muted hover:text-brand-700 rounded px-1 -mx-1 transition-colors outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+                    className="font-medium text-muted hover:text-lime rounded px-1 -mx-1 transition-colors outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
                   >
                     {c.label}
                   </Link>
                 ) : (
                   <span
                     aria-current={isLast ? 'page' : undefined}
-                    className={isLast ? 'font-head font-bold text-[15px] text-ink truncate' : 'text-muted'}
+                    className={isLast ? 'font-head font-semibold text-[15px] text-ink truncate' : 'text-muted'}
                   >
                     {c.label}
                   </span>
@@ -103,11 +102,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenSearch
         onClick={onOpenSearch}
         aria-label="Search"
         aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
-        className="hidden md:flex items-center gap-2.5 h-10 w-[240px] lg:w-[320px] pl-3.5 pr-2 rounded-full border border-line bg-white text-muted shadow-xs hover:border-brand-200 hover:shadow-sm transition-all cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+        className="hidden md:flex items-center gap-2.5 h-[44px] w-[240px] lg:w-[300px] pl-3.5 pr-2 rounded-xl border border-slate-200 bg-surface text-muted hover:border-line-strong hover:bg-hover transition-colors cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
       >
         <Search className="w-4 h-4 shrink-0 text-subtle" />
-        <span className="flex-1 text-left text-[13px] truncate">Search anything…</span>
-        <kbd className="inline-flex items-center rounded-full bg-canvas border border-line px-2 py-0.5 text-[10px] font-semibold text-muted">
+        <span className="flex-1 text-left text-[14px] truncate">Search tracking, customer, courier</span>
+        <kbd className="inline-flex items-center rounded-md bg-panel border border-line px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted">
           {isMac ? '⌘ K' : 'Ctrl K'}
         </kbd>
       </button>
@@ -115,7 +114,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenSearch
         type="button"
         onClick={onOpenSearch}
         aria-label="Search"
-        className="md:hidden w-10 h-10 rounded-full text-muted hover:text-ink hover:bg-canvas transition-colors cursor-pointer flex items-center justify-center"
+        className="md:hidden w-[44px] h-[44px] rounded-xl text-muted hover:text-ink hover:bg-raised transition-colors cursor-pointer flex items-center justify-center"
       >
         <Search className="w-[18px] h-[18px]" />
       </button>
@@ -124,8 +123,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenSearch
       <DutyToggle />
 
       <NotificationsMenu />
-
-      <UserMenu />
     </header>
   );
 };

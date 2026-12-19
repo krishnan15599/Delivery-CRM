@@ -1,34 +1,126 @@
-/* Live location map (Leaflet) — markers drawn with plain HTML, no image files */
+/* Live location map (Leaflet), dark v3 look. Markers are plain HTML, no image files. */
 
 .dcrm-map.leaflet-container {
   font-family: var(--font-sans);
-  background: var(--color-canvas);
+  background: #0c1218;
+  color: var(--color-ink);
 }
 
-.dcrm-map .leaflet-control-zoom {
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
+/* ── Zoom: two separate square buttons, as in the design ─────────────── */
+.dcrm-map.leaflet-container .leaflet-top.leaflet-right {
+  top: 6px;
+  right: 6px;
 }
-.dcrm-map .leaflet-control-zoom a {
+.dcrm-map.leaflet-container .leaflet-bar.leaflet-control-zoom {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dcrm-map.leaflet-container .leaflet-bar.leaflet-control-zoom a {
+  width: 40px;
+  height: 40px;
+  line-height: 38px;
+  font: 400 18px/38px var(--font-sans);
   color: var(--color-ink);
-  width: 32px;
-  height: 32px;
-  line-height: 32px;
+  background: #111821;
+  border: 1px solid #1f2a37;
+  border-radius: 10px;
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.9);
+  transition:
+    background-color 200ms,
+    border-color 200ms;
 }
-.dcrm-map .leaflet-control-attribution {
+.dcrm-map.leaflet-container .leaflet-bar.leaflet-control-zoom a:hover {
+  background: #1a2430;
+  border-color: #2e3e52;
+  color: var(--color-ink);
+}
+.dcrm-map.leaflet-container .leaflet-bar.leaflet-control-zoom a:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 2px;
+}
+.dcrm-map.leaflet-container .leaflet-bar.leaflet-control-zoom a.leaflet-disabled {
+  color: #5b6879;
+  background: #0d131a;
+  border-color: #1c2633;
+}
+
+/* ── Attribution ─────────────────────────────────────────────────────── */
+.dcrm-map.leaflet-container .leaflet-control-attribution {
   font-size: 10px;
-  background: rgb(255 255 255 / 0.8);
+  line-height: 1.5;
+  padding: 2px 8px;
+  color: var(--color-muted);
+  background: rgb(10 14 19 / 0.78);
   border-top-left-radius: 8px;
 }
+.dcrm-map.leaflet-container .leaflet-control-attribution a {
+  color: var(--color-ink-2);
+}
+.dcrm-map.leaflet-container .leaflet-control-attribution a:hover {
+  color: var(--color-ink);
+}
 
+/* ── Tooltip (marker hover / focus): light chip, as in the design ────── */
+.dcrm-map .leaflet-tooltip.dcrm-tip {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #e6edf3;
+  color: #0a0e13;
+  font: 400 12px/1.35 var(--font-sans);
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  animation: dcrm-fade 200ms ease-out;
+}
+.dcrm-map .leaflet-tooltip.dcrm-tip b {
+  font-weight: 600;
+}
+.dcrm-map .leaflet-tooltip-top.dcrm-tip::before {
+  border-top-color: #e6edf3;
+}
+
+/* ── Popups ──────────────────────────────────────────────────────────── */
+.dcrm-map .leaflet-popup-content-wrapper {
+  background: #111821;
+  color: var(--color-ink);
+  border: 1px solid #1c2633;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.8);
+}
+.dcrm-map .leaflet-popup-tip {
+  background: #111821;
+  box-shadow: none;
+}
+.dcrm-map .leaflet-popup-content {
+  margin: 12px 14px;
+  font: 13px/1.45 var(--font-sans);
+}
+.dcrm-map.leaflet-container a.leaflet-popup-close-button {
+  color: var(--color-muted);
+}
+.dcrm-map.leaflet-container a.leaflet-popup-close-button:hover {
+  color: var(--color-ink);
+}
+
+/* ── Markers ─────────────────────────────────────────────────────────── */
 .dcrm-marker {
   background: none;
   border: none;
 }
+.dcrm-marker:focus-visible {
+  outline: none;
+}
+.dcrm-marker:focus-visible .dcrm-agent__dot,
+.dcrm-marker:focus-visible .dcrm-pin {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 3px;
+}
 
-/* Agent: coloured badge with initials, heading arrow, live pulse */
+/* Agent: coloured dot (or badge with initials), heading arrow, live ping */
 .dcrm-agent {
   position: relative;
   width: 40px;
@@ -37,25 +129,69 @@
   align-items: center;
   justify-content: center;
 }
+.dcrm-agent.is-dot {
+  width: 36px;
+  height: 36px;
+}
+.dcrm-agent.is-entering {
+  animation: dcrm-pop 500ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
 .dcrm-agent__dot {
   position: relative;
   z-index: 2;
+  box-sizing: border-box;
   width: 30px;
   height: 30px;
   border-radius: 9999px;
   background: var(--c);
-  color: #fff;
-  font: 700 11px/30px var(--font-sans);
+  color: var(--ink, #0a0e13);
+  font: 700 11px/24px var(--font-sans);
   text-align: center;
   letter-spacing: 0.02em;
-  border: 2.5px solid #fff;
-  box-shadow: 0 2px 6px rgb(16 24 40 / 0.3);
-  transition: transform 150ms ease;
+  border: 3px solid #0c1218;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.55);
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    width 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    height 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 200ms;
+}
+.dcrm-agent.is-dot .dcrm-agent__dot {
+  width: 16px;
+  height: 16px;
+  font-size: 0;
+  line-height: 0;
 }
 .dcrm-agent.is-selected .dcrm-agent__dot {
-  transform: scale(1.18);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent), 0 4px 10px rgb(16 24 40 / 0.35);
+  transform: scale(1.15);
+  box-shadow:
+    0 0 0 4px rgb(230 237 243 / 0.35),
+    0 6px 16px rgb(0 0 0 / 0.6);
 }
+.dcrm-agent.is-dot.is-selected .dcrm-agent__dot {
+  width: 24px;
+  height: 24px;
+  transform: none;
+}
+
+/* Live: soft ring that grows and fades (design: ping) */
+.dcrm-agent__ping {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 9999px;
+  background: var(--c);
+  pointer-events: none;
+  animation: dcrm-ping 2s ease-out infinite;
+  animation-delay: var(--d, 0ms);
+}
+
 .dcrm-agent__heading {
   position: absolute;
   inset: 0;
@@ -72,50 +208,92 @@
   border-right: 6px solid transparent;
   border-bottom: 9px solid var(--c);
 }
-.dcrm-agent.is-live::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 9999px;
-  background: var(--c);
-  opacity: 0.35;
-  animation: dcrm-pulse 2s ease-out infinite;
-}
-@keyframes dcrm-pulse {
-  0% {
-    transform: scale(0.8);
-    opacity: 0.45;
-  }
-  100% {
-    transform: scale(1.9);
-    opacity: 0;
-  }
+.dcrm-agent.is-dot .dcrm-agent__heading::before {
+  top: 0;
+  border-left-width: 5px;
+  border-right-width: 5px;
+  border-bottom-width: 8px;
 }
 
 /* Place pin (hub / destination) */
 .dcrm-pin {
   position: relative;
+  box-sizing: border-box;
   width: 28px;
   height: 28px;
   border-radius: 50% 50% 50% 0;
   background: var(--c);
   transform: rotate(-45deg);
-  border: 2.5px solid #fff;
-  box-shadow: 0 2px 6px rgb(16 24 40 / 0.3);
+  border: 3px solid #0c1218;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.55);
+}
+.dcrm-pin.is-entering {
+  animation: dcrm-pin-pop 500ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  animation-delay: var(--d, 0ms);
 }
 .dcrm-pin span {
   position: absolute;
-  inset: 7px;
+  inset: 6px;
   border-radius: 9999px;
-  background: #fff;
+  background: #0c1218;
+}
+
+/* Routes: dashed lines march along (design: dash) */
+.dcrm-route.is-dashed {
+  animation: dcrm-dash 1s linear infinite;
+}
+
+@keyframes dcrm-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+@keyframes dcrm-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+@keyframes dcrm-pin-pop {
+  from {
+    transform: rotate(-45deg) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes dcrm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dcrm-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dcrm-agent.is-live::after {
+  .dcrm-agent__ping,
+  .dcrm-route.is-dashed {
     animation: none;
+  }
+  .dcrm-agent__ping {
+    opacity: 0.25;
+    transform: scale(2);
   }
   .dcrm-agent__heading,
   .dcrm-agent__dot {
     transition: none;
   }
+}
+
+/* Default OpenStreetMap tiles, turned dark. Only the tiles are filtered: markers, routes,
+   tooltips and popups live in other panes and keep their real colours.
+   Custom tiles (VITE_MAP_TILE_URL) don't get this class and are shown as-is. */
+.dcrm-map .dcrm-tiles--darken {
+  filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.92) saturate(0.55);
 }

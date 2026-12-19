@@ -24,6 +24,9 @@ export interface RiderDeliveryCardProps {
   onOpenFailureModal: (delivery: Delivery) => void;
 }
 
+/** Big, thumb-friendly action button height on phones */
+const TALL = 'w-full min-h-[48px] text-[14px]';
+
 export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
   delivery,
   onStatusUpdate,
@@ -54,20 +57,20 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all overflow-hidden flex flex-col">
+    <div className="card-lift bg-surface rounded-2xl border border-line overflow-hidden flex flex-col">
       {/* 1. Header: Tracking number & Status badge */}
-      <div className="p-4 pb-3 flex items-start justify-between gap-3 border-b border-slate-100 bg-slate-50/60">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-mono font-bold text-slate-900 text-sm tracking-tight">
+      <div className="px-4 pt-4 pb-3 flex items-start justify-between gap-3 border-b border-line bg-panel">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-mono font-medium text-ink text-[13px] tracking-tight">
               #{delivery.trackingNumber}
             </span>
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[rgb(139_152_169/0.16)] text-ink-2">
               {delivery.packageType || 'Standard'}
             </span>
           </div>
-          <div className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
-            <Clock className="w-3 h-3 text-slate-400" />
+          <div className="text-[12px] text-muted flex items-center gap-1 mt-1">
+            <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Scheduled: {String(delivery.scheduledDate || delivery.date || 'Today')}</span>
           </div>
         </div>
@@ -77,18 +80,18 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
       {/* 2. Customer & Address Details */}
       <div className="p-4 space-y-3 flex-1">
         <div>
-          <div className="text-xs uppercase font-bold tracking-wider text-slate-400 mb-0.5">
+          <div className="text-[11px] uppercase font-semibold tracking-wider text-muted mb-1">
             Deliver To
           </div>
-          <h3 className="font-bold text-slate-900 text-base leading-snug">
+          <h3 className="font-head font-semibold text-ink text-[17px] leading-snug">
             {delivery.customerName}
           </h3>
-          <div className="flex items-start gap-1.5 text-xs text-slate-600 mt-1">
-            <MapPin className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-            <span className="leading-relaxed font-medium">
+          <div className="flex items-start gap-1.5 text-[13px] text-ink-2 mt-1.5">
+            <MapPin className="w-4 h-4 text-warn shrink-0 mt-0.5" aria-hidden="true" />
+            <span className="leading-relaxed">
               {delivery.deliveryAddress}
               {(delivery.city || delivery.pincode) && (
-                <span className="text-slate-500 block text-[11px]">
+                <span className="text-muted block text-[12px]">
                   {[delivery.city, delivery.pincode].filter(Boolean).join(' - ')}
                 </span>
               )}
@@ -98,10 +101,10 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
 
         {/* Customer instruction note if present */}
         {(delivery.notes || delivery.itemDescription) && (
-          <div className="text-xs bg-amber-50/80 border border-amber-200/80 text-amber-900 p-2.5 rounded-xl flex items-start gap-2">
-            <FileText className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-            <div className="text-[11px] leading-tight">
-              <span className="font-bold">Instructions: </span>
+          <div className="text-[12px] bg-[rgb(255_159_67/0.1)] text-warn-ink p-2.5 rounded-xl flex items-start gap-2">
+            <FileText className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="leading-snug">
+              <span className="font-semibold">Instructions: </span>
               {delivery.notes || delivery.itemDescription}
             </div>
           </div>
@@ -112,17 +115,18 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
           {delivery.customerPhone ? (
             <a
               href={`tel:${delivery.customerPhone}`}
-              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1d68f2] font-bold text-xs transition-colors border border-blue-200/60 active:scale-[0.98]"
+              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 rounded-xl bg-[rgb(90_180_255/0.14)] hover:bg-[rgb(90_180_255/0.22)] text-info-ink font-semibold text-[13px] transition-colors active:scale-[0.98] outline-none focus-visible:ring-4 focus-visible:ring-[rgb(90_180_255/0.25)]"
             >
-              <Phone className="w-4 h-4 text-[#1d68f2]" />
+              <Phone className="w-4 h-4" aria-hidden="true" />
               <span>Call Customer</span>
             </a>
           ) : (
             <button
+              type="button"
               disabled
-              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 text-slate-400 font-semibold text-xs border border-slate-200 cursor-not-allowed"
+              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 rounded-xl bg-panel text-muted font-medium text-[13px] border border-line cursor-not-allowed"
             >
-              <Phone className="w-4 h-4" />
+              <Phone className="w-4 h-4" aria-hidden="true" />
               <span>No Phone</span>
             </button>
           )}
@@ -131,9 +135,9 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
             href={googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs transition-colors border border-emerald-200/60 active:scale-[0.98]"
+            className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 rounded-xl bg-[rgb(200_240_90/0.12)] hover:bg-[rgb(200_240_90/0.2)] text-lime font-semibold text-[13px] transition-colors active:scale-[0.98] outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
           >
-            <Navigation className="w-4 h-4 text-emerald-600" />
+            <Navigation className="w-4 h-4" aria-hidden="true" />
             <span>Open Maps</span>
           </a>
         </div>
@@ -141,40 +145,40 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
         {/* 4. Payment / COD Badge */}
         <div className="pt-1">
           {isCOD ? (
-            <div className="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold text-xs">
+            <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[rgb(255_159_67/0.1)] border border-[rgb(255_159_67/0.25)]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-[34px] h-[34px] rounded-lg bg-warn text-on-brand flex items-center justify-center font-bold text-[10px]">
                   COD
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase font-bold text-amber-700">Collect Cash</div>
-                  <div className="text-sm font-extrabold text-amber-950">
+                  <div className="text-[11px] uppercase font-semibold text-warn-ink">Collect Cash</div>
+                  <div className="font-head text-[18px] font-semibold text-ink leading-tight tabular-nums">
                     ₹{codAmount.toLocaleString()}
                   </div>
                 </div>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-900">
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[rgb(255_159_67/0.15)] text-warn-ink whitespace-nowrap">
                 Pending Payment
               </span>
             </div>
           ) : (
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/70 text-emerald-900">
+            <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[rgb(200_240_90/0.08)] border border-[rgb(200_240_90/0.2)]">
               <div className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                <span className="text-xs font-bold text-emerald-900">Prepaid Online</span>
+                <Check className="w-4 h-4 text-lime" strokeWidth={3} aria-hidden="true" />
+                <span className="text-[13px] font-semibold text-ink">Prepaid Online</span>
               </div>
-              <span className="text-xs font-semibold text-emerald-700">₹0 To Collect</span>
+              <span className="text-[12px] font-medium text-lime">₹0 To Collect</span>
             </div>
           )}
         </div>
       </div>
 
       {/* 5. Rider Action Flow Buttons */}
-      <div className="p-4 pt-2 bg-slate-50/80 border-t border-slate-100 mt-auto space-y-2">
+      <div className="p-4 pt-3 bg-panel border-t border-line mt-auto space-y-2">
         {delivery.status === 'Assigned' && (
           <Button
             variant="primary"
-            className="w-full py-3 text-sm font-bold shadow-md shadow-blue-500/20"
+            className={TALL}
             disabled={updating}
             leftIcon={<Package className="w-4 h-4" />}
             onClick={() => handleQuickStatus('Picked Up', 'Package picked up by rider from hub')}
@@ -186,7 +190,7 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
         {delivery.status === 'Picked Up' && (
           <Button
             variant="primary"
-            className="w-full py-3 text-sm font-bold bg-linear-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-md shadow-indigo-500/20"
+            className={TALL}
             disabled={updating}
             leftIcon={<Bike className="w-4 h-4" />}
             onClick={() => handleQuickStatus('Out for Delivery', 'Rider is out for delivery')}
@@ -199,9 +203,9 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
           <div className="space-y-2">
             <Button
               variant="primary"
-              className="w-full py-3.5 text-sm font-extrabold bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-lg shadow-emerald-500/25 border-none text-white flex items-center justify-center gap-2"
+              className={TALL}
               disabled={updating}
-              leftIcon={<ShieldCheck className="w-5 h-5 text-white" />}
+              leftIcon={<ShieldCheck className="w-5 h-5" />}
               onClick={() => onOpenPOD(delivery)}
             >
               Complete Delivery (OTP / Sign)
@@ -210,9 +214,9 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
             <Button
               variant="outline"
               size="sm"
-              className="w-full py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 hover:text-rose-700 border-rose-200"
+              className="w-full min-h-[44px] text-danger-ink hover:text-danger-ink border-[rgb(255_107_107/0.35)] hover:border-danger"
               disabled={updating}
-              leftIcon={<AlertTriangle className="w-3.5 h-3.5 text-rose-500" />}
+              leftIcon={<AlertTriangle className="w-3.5 h-3.5" />}
               onClick={() => onOpenFailureModal(delivery)}
             >
               Unable to Deliver / Issue
@@ -221,22 +225,22 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
         )}
 
         {delivery.status === 'Delivered' && (
-          <div className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-100/70 text-emerald-800 font-bold text-xs">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          <div className="flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl bg-[rgb(200_240_90/0.12)] text-lime font-semibold text-[13px]">
+            <CheckCircle2 className="w-4 h-4 animate-pop" aria-hidden="true" />
             <span>Delivered Successfully</span>
           </div>
         )}
 
         {delivery.status === 'Failed' && (
           <div className="space-y-2">
-            <div className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-rose-100 text-rose-800 font-bold text-xs">
-              <AlertTriangle className="w-4 h-4 text-rose-600" />
+            <div className="flex items-center justify-center gap-2 min-h-[40px] px-3 rounded-xl bg-[rgb(255_107_107/0.15)] text-danger-ink font-semibold text-[13px]">
+              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
               <span>Delivery Failed</span>
             </div>
             <Button
               variant="outline"
-              size="xs"
-              className="w-full text-xs font-semibold"
+              size="sm"
+              className="w-full min-h-[44px]"
               disabled={updating}
               onClick={() => handleQuickStatus('Out for Delivery', 'Rider retrying delivery')}
             >
@@ -249,10 +253,10 @@ export const RiderDeliveryCard: React.FC<RiderDeliveryCardProps> = ({
         <button
           type="button"
           onClick={() => navigate(`/deliveries/${delivery.id}`)}
-          className="w-full pt-1 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-[#1d68f2] transition-colors cursor-pointer"
+          className="w-full min-h-[40px] flex items-center justify-center gap-1 text-[12px] font-medium text-muted hover:text-lime transition-colors cursor-pointer rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
         >
           <span>View order timeline & details</span>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </div>
     </div>

@@ -203,8 +203,8 @@ export function DataTable<T extends Record<string, any>>({
 
       {/* Table Container */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-[13px] text-muted">
-          <thead className="bg-panel text-[11px] font-semibold uppercase text-muted tracking-[0.06em] select-none border-b border-line">
+        <table className="w-full text-left text-[13px] text-ink">
+          <thead className="bg-panel text-[12px] font-medium text-muted select-none border-b border-line">
             <tr>
               {selectable && (
                 <th className="w-12 px-4 py-3.5 text-center">
@@ -233,7 +233,7 @@ export function DataTable<T extends Record<string, any>>({
                     key={col.key}
                     style={{ width: col.width }}
                     className={cn(
-                      'px-5 py-3 font-semibold text-muted whitespace-nowrap',
+                      'px-4 py-3 font-medium text-muted whitespace-nowrap',
                       alignClass,
                       col.sortable ? 'cursor-pointer hover:text-ink transition-colors' : '',
                       col.className
@@ -271,7 +271,7 @@ export function DataTable<T extends Record<string, any>>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-line/80">
+          <tbody className="divide-y divide-[#18212C]">
             {sortedData.length > 0 ? (
               sortedData.map((row, rowIdx) => {
                 const id = getRowId(row);
@@ -283,7 +283,7 @@ export function DataTable<T extends Record<string, any>>({
                     onClick={() => onRowClick?.(row)}
                     className={cn(
                       'transition-colors',
-                      isSelected ? 'bg-brand-50/70 hover:bg-brand-50' : 'hover:bg-brand-50/35',
+                      isSelected ? 'bg-brand-50 hover:bg-brand-100' : 'hover:bg-raised',
                       onRowClick ? 'cursor-pointer' : ''
                     )}
                   >

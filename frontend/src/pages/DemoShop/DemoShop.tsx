@@ -253,9 +253,9 @@ export const DemoShop: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-app bg-slate-50 flex flex-col">
       {/* Top Announcement Strip */}
-      <div className="bg-[#0A1F22] text-emerald-200 text-[11px] font-medium py-1.5 px-4 text-center">
+      <div className="bg-[#0A1F22] text-emerald-800 text-[11px] font-medium py-1.5 px-4 text-center">
         Free Express Courier Delivery on orders above ₹999 • Live Tracking Enabled
       </div>
 
@@ -264,7 +264,7 @@ export const DemoShop: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           {/* Brand */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-[#0F2A2E] text-emerald-300 flex items-center justify-center shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-[#0F2A2E] text-emerald-700 flex items-center justify-center shadow-xs">
               <ShoppingBag className="w-5 h-5" />
             </div>
             <div>
@@ -294,7 +294,7 @@ export const DemoShop: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
-              className="relative inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0F2A2E] hover:bg-[#173f45] text-white text-xs font-semibold transition-colors shadow-xs"
+              className="relative inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0F2A2E] hover:bg-[#173f45] text-ink text-xs font-semibold transition-colors shadow-xs"
             >
               <ShoppingCart className="w-4 h-4" />
               <span>Cart</span>
@@ -310,19 +310,19 @@ export const DemoShop: React.FC = () => {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8">
         {/* Hero Promo Banner */}
-        <section className="relative overflow-hidden rounded-2xl bg-linear-to-r from-[#0F2A2E] via-[#133C42] to-[#1D4ED8] text-white p-6 sm:p-10 shadow-md">
+        <section className="relative overflow-hidden rounded-2xl bg-linear-to-r from-[#0F2A2E] via-[#133C42] to-[#1D4ED8] text-ink p-6 sm:p-10 shadow-md">
           <div className="max-w-xl space-y-3 relative z-10">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-200 text-xs font-semibold backdrop-blur-xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-800 text-xs font-semibold backdrop-blur-xs">
               <Sparkles className="w-3.5 h-3.5" />
               Weekend Express Sale • Up to 30% Off
             </span>
             <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
               Curated Tech, Fashion &amp; Home Essentials.
             </h1>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <p className="text-xs sm:text-sm text-ink-2 leading-relaxed">
               Every order is dispatched straight to our courier hub with live barcode tracking and doorstep updates.
             </p>
-            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-emerald-200">
+            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-emerald-800">
               <span className="inline-flex items-center gap-1.5">
                 <Truck className="w-4 h-4" /> Same-Day Hub Dispatch
               </span>
@@ -477,7 +477,7 @@ export const DemoShop: React.FC = () => {
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {cart.length === 0 ? (
                 <div className="py-16 text-center space-y-2">
-                  <ShoppingCart className="w-10 h-10 text-slate-300 mx-auto" />
+                  <ShoppingCart className="w-10 h-10 text-muted mx-auto" />
                   <p className="text-sm font-medium text-slate-600">Your bag is empty</p>
                   <p className="text-xs text-slate-400">Add items from the store to checkout.</p>
                 </div>

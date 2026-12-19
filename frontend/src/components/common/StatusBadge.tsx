@@ -34,7 +34,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 }) => {
   const normalized = (status || '').toLowerCase().replace(/[_-]/g, ' ').trim();
 
-  let variant: 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral' =
+  let variant: 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'violet' | 'neutral' =
     'default';
   let label = status;
 
@@ -51,17 +51,17 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
     case 'in transit':
     case 'intransit':
     case 'in progress':
-      variant = 'primary';
+      variant = 'info';
       label = 'Out for Delivery';
       break;
 
     case 'picked up':
-      variant = 'info';
+      variant = 'violet';
       label = 'Picked Up';
       break;
 
     case 'order created':
-      variant = 'warning';
+      variant = 'neutral';
       label = 'Order Created';
       break;
 
@@ -73,17 +73,17 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       break;
 
     case 'received at hub':
-      variant = 'info';
+      variant = 'neutral';
       label = 'Received at Hub';
       break;
 
     case 'ready for dispatch':
-      variant = 'warning';
+      variant = 'neutral';
       label = 'Ready for Dispatch';
       break;
 
     case 'assigned':
-      variant = 'info';
+      variant = 'violet';
       label = 'Assigned';
       break;
 
@@ -97,12 +97,12 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
     case 'returned to hub':
     case 'returned':
     case 'return':
-      variant = 'danger';
+      variant = 'warning';
       label = 'Returned to Hub';
       break;
 
     case 'returned to merchant':
-      variant = 'neutral';
+      variant = 'warning';
       label = 'Returned to Merchant';
       break;
 

@@ -80,8 +80,8 @@ const DashboardLayout = () => {
   return (
     <PageMetaProvider>
       <LocationSharingProvider>
-      <div className="flex h-dvh bg-canvas font-sans text-ink overflow-hidden md:py-2.5 md:pr-2.5">
-        {/* Desktop sidebar (sits on the canvas) */}
+      <div className="flex h-app bg-canvas font-sans text-[14px] text-ink overflow-hidden">
+        {/* Desktop sidebar */}
         <div className="hidden md:flex h-full shrink-0 relative z-20">
           <Sidebar collapsed={isCollapsed} onToggleCollapsed={toggleCollapsed} />
         </div>
@@ -90,7 +90,7 @@ const DashboardLayout = () => {
         {isMobileOpen && (
           <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
             <div
-              className="absolute inset-0 bg-brand-950/40 backdrop-blur-sm animate-fade-in"
+              className="absolute inset-0 bg-brand-950/70 backdrop-blur-sm animate-fade-in"
               onClick={() => setIsMobileOpen(false)}
               aria-hidden="true"
             />
@@ -100,8 +100,8 @@ const DashboardLayout = () => {
           </div>
         )}
 
-        {/* Main panel: floats beside the sidebar on desktop */}
-        <div className="flex flex-col flex-1 min-w-0 overflow-hidden bg-panel md:rounded-[22px] md:border md:border-line md:shadow-sm">
+        {/* Main column */}
+        <div className="flex flex-col flex-1 min-w-0 overflow-hidden bg-canvas">
           <Header
             onToggleMobileMenu={() => setIsMobileOpen((v) => !v)}
             onOpenSearch={() => setIsSearchOpen(true)}
@@ -117,7 +117,7 @@ const DashboardLayout = () => {
             ) : (
               <div
                 key={location.pathname}
-                className="page-stagger mx-auto w-full max-w-[1320px] px-4 py-5 sm:px-7 sm:py-7 pb-14"
+                className="page-stagger w-full px-4 py-5 sm:px-8 sm:pt-7 pb-14"
               >
                 <Outlet />
               </div>

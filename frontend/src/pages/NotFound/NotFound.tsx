@@ -5,7 +5,7 @@ import { Button } from '../../components/common/Button';
 
 export const NotFound: React.FC = () => {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-center">
+    <div className="min-h-app bg-slate-50 flex items-center justify-center p-6 text-center">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-10 max-w-lg w-full space-y-5">
         <div className="w-16 h-16 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto shadow-inner">
           <Compass className="w-8 h-8 animate-spin-slow" />
